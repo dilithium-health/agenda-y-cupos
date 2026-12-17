@@ -227,9 +227,18 @@ describe('Pantalla', () => {
     const p = await abrirPantalla(e, 'registro'), fila = String(p.evaluar('csvOfertas()')).split('\n').find(l => l.includes('Rechazó'))!;
     expect(fila.endsWith('"2026-12-16";"10:15";"S2"')).toBe(true); expect(p.evaluar("celda('=1+1')")).toBe('"\'=1+1"');
   });
-  it('el botón de la hora se apaga a las 17:00', async () => {
-    expect((await abrirPantalla(escenario('17:00'))).html()).toMatch(/id="pausa"[^>]*disabled/);
-    expect((await abrirPantalla(escenario('16:59'))).html()).not.toMatch(/id="pausa"[^>]*disabled/);
+  it('la hora se controla junto al reloj de arriba, dice qué es y a las 17:00 dice que terminó la jornada', async () => {
+    const antes = await abrirPantalla(escenario('16:59'), 'citas');
+    expect(antes.html()).toContain('id="mas30"'); expect(antes.html()).toContain('fecha de referencia del paquete');
+    const fin = await abrirPantalla(escenario('17:00'), 'citas');
+    expect(fin.html()).toContain('Jornada terminada'); expect(fin.html()).not.toContain('id="mas30"');
+  });
+  it('+30 min salta media hora, sin pasar de las 17:00 ni cambiar si el reloj anda', async () => {
+    const e = escenario('16:20'), mas = () => e.pedir('POST', '/reloj', { adelanta: 30 }), hora = () => e.servicio.ahora() % 1440;
+    expect((await mas()).status).toBe(200); expect(hora()).toBe(16 * 60 + 50); expect(e.servicio.corre()).toBe(false);
+    await mas(); expect(hora()).toBe(17 * 60);
+    expect(await mas()).toMatchObject({ status: 409 });
+    for (const b of [{ adelanta: 60 }, { adelanta: -30 }, { adelanta: 30, corre: true }]) expect((await e.pedir('POST', '/reloj', b)).status).toBe(400);
   });
   it('si el servidor rechaza el canal en vivo, la pantalla consulta y vuelve a pedirlo, sin decir que no hay conexión', async () => {
     const e = escenario(), p = await abrirPantalla(e);

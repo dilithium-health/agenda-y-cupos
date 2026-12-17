@@ -15,7 +15,7 @@ npm test           # pruebas automáticas
 npm run reiniciar  # borra la base y vuelve a los datos iniciales
 ```
 
-La hora parte detenida en la fecha de referencia, 16-12-2026 a las 12:00, la que indica el paquete. El botón ▶ del monitor la hace avanzar (1 minuto cada 5 segundos) hasta las 17:00, cuando termina la jornada. Para volver a las 12:00, `npm run reiniciar`; la demo pública vuelve sola. Solo cambia la hora: no inventa llegadas.
+La hora parte detenida en la fecha de referencia, 16-12-2026 a las 12:00, la que indica el paquete. Junto a la hora, arriba, **Avanzar** la hace correr (1 minuto cada 5 segundos) y **+30 min** salta media hora; las dos llegan hasta las 17:00, cuando termina la jornada. Para volver a las 12:00, `npm run reiniciar`; la demo pública vuelve sola. Solo cambia la hora: no inventa llegadas.
 
 La demo pública es compartida: lo que hace una persona lo ven las demás. Tras 30 minutos sin uso vuelve a los datos del paquete. En un computador propio eso está apagado y nada se borra solo.
 
@@ -64,7 +64,7 @@ La pantalla usa el mismo `reglas.ts` que el servidor para explicar, pero quien d
 | `GET /api/comparacion?periodo=semana&centro=C1` | Un período frente al anterior: `hoy`, `tres`, `semana`, `mes` o `ano` |
 | `GET /api/ofertas` | Historial, más la oferta que espera respuesta en cada cupo (`Por responder`) |
 | `GET /api/resumen?centro=C1` | Indicadores de la jefa, de un centro o de todos |
-| `POST /api/reloj` | Hace avanzar o detiene la hora de la demo, hasta las 17:00 |
+| `POST /api/reloj` | Hace avanzar, detiene (`corre`) o adelanta 30 minutos (`adelanta`) la hora de la demo, hasta las 17:00 |
 | `GET /api/cambios` | Aviso en vivo para que todas las pantallas vean lo mismo |
 
 ## Decisiones

@@ -347,8 +347,13 @@
 .conteo span { font-size: 12px; color: var(--tinta2); white-space: nowrap; display: flex; align-items: center; gap: 7px !important; }
 .conteo .luz { box-shadow: none !important; }
 
-.pausa1:hover { color: var(--tinta); }
-.pausa1 { display: flex; align-items: center; gap: 6px; color: var(--tinta2); margin: 0; min-height: 30px; width: 24px; justify-content: center; }
+/* Controles de la hora, junto al reloj de arriba: texto chico y sobrio. */
+.ctl-h { display: flex; align-items: center; gap: 2px; margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--borde); }
+.pausa1 { color: var(--tinta2); font-size: 12px; font-weight: 460; padding: 4px 8px; border-radius: 99px; min-height: 26px; }
+.pausa1:hover { color: var(--tinta); background: var(--c-fondo-suave); }
+.pausa1[aria-pressed="true"] { color: var(--azul); }
+.fin-j { font-size: 12px; color: var(--tinta2); }
+@media (max-width: 640px) { .ctl-h { margin-left: 8px; padding-left: 8px; } .pausa1 { padding: 4px 6px; } }
 
 .abre { min-height: 50px; display: flex; flex-direction: column; justify-content: center; border-radius: 8px; }
 .abre:hover b { color: var(--azul); }
@@ -706,4 +711,3 @@ body:not(.raton) .esfera:focus-visible::after {
 .monitor .alertas ul + .rotulo { margin-top: 8px; }
 .monitor .alertas.activas::after { content: ''; flex: none; height: 26px; }
 /* Terminada la jornada, la hora ya no avanza. */
-.pausa1:disabled { opacity: .35; cursor: default; }

@@ -89,10 +89,16 @@ function abrirOtras(si) { const r = q('.riel'); if (!r || !$('otras')) return; r
   $('otras').setAttribute('aria-expanded', si); }
 // Conexión con el servidor. El estado vive en <body>, así no se pierde al redibujar.
 const LED = '<span class="led" title="Conexión con el servidor"><i></i><span class="con">En línea</span><span class="sin">Sin conexión</span></span>';
-const horaViva = () => `<div class="ahora">${LED}<time><span>` +
+/** Avanzar y +30 min, junto a la hora. A las 17:00 termina la jornada y se apagan. */
+const controlesHora = () => { const fin = !E.corre && AHORA % 1440 >= JORNADA.hasta;
+  return fin ? '<span class="fin-j">Jornada terminada</span>' :
+    `<button class="pausa1" id="pausa" data-pausa aria-pressed="${E.corre}">${E.corre ? 'Pausar' : 'Avanzar'}</button>` +
+    `<button class="pausa1" id="mas30" data-mas30>+30 min</button>`; };
+const AYUDA_HORA = 'Hora de la demo. Parte el 16-12-2026 a las 12:00, la fecha de referencia del paquete. Puedes adelantarla hasta las 17:00.';
+const horaViva = () => `<div class="ahora" title="${AYUDA_HORA}">${LED}<time><span>` +
   `<i>${mayus(fechaDe(HOY, { weekday: 'short' }).replace('.', ''))} </i>${+HOY.slice(8)} ${fechaDe(HOY, { month: 'short' }).replace('.',
   '')}</span>` +
-  `<b data-reloj>${reloj()}</b></time></div>`;
+  `<b data-reloj>${reloj()}</b></time><span class="ctl-h" id="ctl-h">${controlesHora()}</span></div>`;
 function menu() {
   const j = esJefa(V.vista);
   return `<aside class="riel"><nav aria-label="Secciones">${Object.entries(MENU[j ? 'jef' : 'sec']).map(([g, o]) =>
@@ -528,6 +534,9 @@ document.addEventListener('click', ev => {
   else if (d.pest) { MON.pestana = d.pest; pintar('#pest-' + d.pest); const u = $('alertas'); u.scrollTop = d.pest === 'historial' ?
     u.scrollHeight : 0; }
   else if ('pausa' in d) { enviar('reloj', { corre: !E.corre }).then(() => pintar('#pausa')); }
+  else if ('mas30' in d) { enviar('reloj', { adelanta: 30 }).then(r => { if (!r) return; pintar('#mas30');
+    // Una sola vez: la demo es compartida.
+    if (!localStorage.avisoHora) { localStorage.avisoHora = '1'; avisar('La hora cambia para todos los que están viendo la demo.'); } }); }
   else if ('bajar' in d) { const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff' + csvOfertas()], { type: 'text/csv' })); a.download = 'registro-ofertas.csv'; a.click();
     avisar(E.ofertas.length ? 'Registro descargado' : 'Registro descargado, aún sin ofertas'); }

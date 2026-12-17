@@ -74,9 +74,17 @@ export function crearApi(db: DB) {
   api.get('/sugerencias', c => c.json(servicio.sugerencias(z.string().min(1).parse(c.req.query('centro')))));
   api.get('/resumen', c => c.json(servicio.resumen(c.req.query('centro') ?? '')));
   api.get('/comparacion', c => c.json(servicio.comparar(z.enum(PERIODOS).parse(c.req.query('periodo') ?? 'hoy'), c.req.query('centro') ?? '')));
-  api.post('/reloj', async c => { const { corre } = z.object({ corre: z.boolean() }).parse(await c.req.json());
-    if (corre && servicio.ahora() >= finDelDia(servicio.ahora())) throw new ReglaRota('La jornada terminó: el reloj avanza hasta las 17:00');
-    servicio.reloj(corre);
+  api.post('/reloj', async c => {
+    const b = z.union([z.object({ corre: z.boolean() }).strict(), z.object({ adelanta: z.literal(30) }).strict()]).parse(await c.req.json()), ahora = servicio.ahora();
+    const terminada = ahora >= finDelDia(ahora);
+    if ('adelanta' in b) {
+      // Salta media hora sin esperar, sin pasar de las 17:00. El reloj sigue andando o detenido, como estaba.
+      if (terminada) throw new ReglaRota('La jornada terminó: el reloj avanza hasta las 17:00');
+      servicio.reloj(servicio.corre(), Math.min(ahora + b.adelanta, finDelDia(ahora)));
+    } else {
+      if (b.corre && terminada) throw new ReglaRota('La jornada terminó: el reloj avanza hasta las 17:00');
+      servicio.reloj(b.corre);
+    }
     return c.json({ ahora: servicio.ahora() }); });
   // Solo un GET abre el canal: HEAD terminaría sin cerrarlo nunca.
   api.get('/cambios', c => c.req.method !== 'GET' ? c.body(null, 204) : streamSSE(c, async s => {

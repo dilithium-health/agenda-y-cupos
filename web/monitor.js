@@ -71,8 +71,7 @@ function monitor() {
   return `<section class="f monitor" aria-label="Monitor de alertas"><header><b>Monitor</b><div class="conteo" id="conteo">${conteo()}</div>` +
     `<div class="seg ch" role="group" aria-label="Vista">${b('pest', 'activas', 'Activas', MON.pestana === 'activas')}${b('pest', 'historial',
     'Historial', MON.pestana === 'historial')}</div>` +
-    `<button class="pausa1" id="pausa" data-pausa ${!E.corre && AHORA % 1440 >= JORNADA.hasta ? 'disabled title="La jornada terminó a las 17:00"' : ''} aria-label="${E.corre ? 'Pausar' : 'Seguir'}"  aria-pressed="${!E.corre}">${E.corre ?
-    ic('M9 6v12M15 6v12', 16) : ic('M8 6l10 6-10 6z', 16)}</button></header>` +
+    `</header>` +
     `<div id="fijas">${filasFijas()}</div>` +
     `<div class="alertas ${MON.pestana}" id="alertas">${filasMonitor()}</div></section>`;
 }
@@ -82,6 +81,7 @@ document.addEventListener('scroll', ev => { if (ev.target.id === 'alertas' && MO
 // Solo se redibuja lo que cambió, sin perder el foco ni el lugar.
 function refrescar() {
   qq('[data-reloj]').forEach(e => e.textContent = reloj());
+  const ctl = $('ctl-h'), h = controlesHora(); if (ctl && ctl.dataset.h !== h && !ctl.contains(document.activeElement)) { ctl.innerHTML = ctl.dataset.h = h; }
   refrescarCampana();
   if (V.vista === 'citas' && !V.box && !q('#z-citas')?.contains(document.activeElement)) { const h = filasCitas();
     if ($('z-citas').dataset.h !== h) { $('z-citas').innerHTML = h; $('z-citas').dataset.h = h; } }
