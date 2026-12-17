@@ -1,0 +1,112 @@
+/* Base: letra, paleta y elementos sueltos */
+@font-face { font-family: "Geist"; src: url(../fuentes/geist.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  color-scheme: light;
+  --tinta: #1D1D1F;
+  --tinta2: #6E6E73;
+  --linea: rgba(52,16,66,.1);
+  --azul: #671E75;
+  --verde: #0B6B4B;
+  --sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --suave: cubic-bezier(.2, .8, .2, 1);
+  /* Colores con nombre: se cambian aquí y en ningún otro lugar. */
+  --c-fondo-suave: #F5F5F6; /* fondo de campos y barras vacías */
+  --c-alerta: #BE3610; /* lo urgente y lo que se pierde */
+  --c-presente: #2FB183; /* la persona está en el centro */
+  --c-texto-medio: #515154;
+  --c-atraso: #935400; /* texto de atrasos */
+  --c-marca: #671E75; /* morado de recepción, igual en ambas áreas */
+  --c-riesgo: #7A2B8B; /* podría faltar */
+  --c-texto-suave: #74747B;
+  --c-contorno: #E6E3EA;
+  --c-realce: #FBFBFC;
+  --c-noche-suave: #EEF2F8; /* fondo suave de Jefatura */
+  --c-texto-bajo: #65656D;
+  --c-contorno-activo: #BDBDC4;
+  --c-apagado: #D5D5DA;
+  --c-noche-texto: #5B6675;
+  --c-cobre-texto: #A34F29; /* pérdidas, en Jefatura */
+  --c-papel: #F1EFF6;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+html, #app { height: 100%; }
+
+body {
+  color: var(--tinta);
+  font: 400 14px/1.45 var(--sans);
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  background: var(--c-noche-suave);
+  -webkit-font-smoothing: antialiased;
+  height: 100%;
+}
+
+h3, p, dl, dd { margin: 0; padding: 0; }
+
+ol, ul { margin: 0; padding: 0; list-style: none; }
+
+select, input { font: inherit; letter-spacing: inherit; color: inherit; }
+
+button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; border: 0; background: none; text-align: left; padding: 0; }
+button.cif:hover { background: var(--c-realce); }
+
+:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.raton :focus-visible:not(input, select), h2:focus { outline: none; }
+
+h2 { margin: 0; padding: 0; font-weight: 440; text-wrap: balance; }
+
+svg { flex: none; display: block; }
+
+h1 { margin: 0; padding: 0; font-weight: 440; text-wrap: balance; }
+
+details { margin-top: 10px; padding: 0 20px; }
+details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+details h3 { font-size: 14px; font-weight: 440; color: var(--tinta2); padding: 18px 4px 2px; }
+@media (max-width: 640px) {
+  details { padding: 0 8px; }
+}
+
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.7px 1.7px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform .2s;
+}
+summary {
+  cursor: pointer;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--azul);
+  font-weight: 440;
+  list-style: none;
+  border-radius: 14px;
+  font-size: 13px;
+}
+
+table { width: 100%; border-collapse: collapse; }
+
+td { text-align: left; padding: 12px 14px 12px 0; border-top: 1px solid var(--linea); white-space: nowrap; }
+td b { font-size: 13px; font-weight: 460; }
+#app :is(td > span, td > small, td > .pl, td > .pr, td .hacer1, td .lk3, .isla button span, .herr .seg.ch button, .titular > p, .box > span, .box > em, .box > em b, .box .uso, .box .am) {
+  font-size: 13px;
+}
+
+th { text-align: left; padding: 12px 14px 12px 0; white-space: nowrap; font-weight: 400; color: var(--tinta2); border: 0; padding-bottom: 6px; }
+
+body { font-size: 13px; letter-spacing: -.005em; }
+
+[data-ok] { background: var(--c-alerta) !important; color: #FFFFFF !important; box-shadow: none !important; }
+
+button.cif:focus-visible { outline-offset: -3px; border-radius: 20px; }

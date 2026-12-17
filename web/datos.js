@@ -1,0 +1,61 @@
+// Conexión con la API. La pantalla nunca decide: pide la acción y vuelve a leer lo guardado.
+const { ESTADOS, CAMBIOS, VENTANA_RIESGO, FALTAS_RIESGO, enMin, dia, momento, ocupa, seCruzan, puedeCambiar, camino, liberaCupo, boxOcupado, faltasRecientes,
+  ordenEspera, filaPara, horariosLibres, cuposConLista, cerrado, cuandoAvisar, textoAviso, sugerir } = Reglas;
+let HOY = '', AHORA = 0, DIAS = [], CENTROS = {}, PROFESIONALES = [], FALTAS = {}, FONOS = {};
+const E = { enCurso: [], citas: [], espera: [], ofertas: [], cupos: [], eventos: [], resumen: null, corre: false, correcciones: [],
+  avisos: { activo: false, horas: 2, enviados: [] } };
+const hhmm = m => { const x = ((m % 1440) + 1440) % 1440; return String(x / 60 | 0).padStart(2, 0) + ':' + String(x % 60).padStart(2, 0); };
+const FORMATOS = {}, fechaDe = (f, o) =>
+  (FORMATOS[JSON.stringify(o)] ??= new Intl.DateTimeFormat('es-CL', { timeZone: 'UTC', ...o })).format(new Date(f + 'T00:00:00Z'));
+const mayus = t => t[0].toUpperCase() + t.slice(1);
+
+/** Nombre corto y largo de un día cualquiera. Si es de otro mes, el corto lo dice. */
+const unDia = f => ({ f, c: f === HOY ? 'Hoy' : mayus(fechaDe(f, { weekday: 'short' }).replace('.', '')) + ' ' + +f.slice(8) +
+  (f.slice(0, 7) === HOY.slice(0, 7) ? '' : ' ' + fechaDe(f, { month: 'short' }).replace('.', '')), l: mayus(fechaDe(f, { weekday: 'long' })) + ' ' +
+  fechaDe(f, { day: 'numeric', month: 'long', ...(f.slice(0, 4) !== HOY.slice(0, 4) && { year: 'numeric' }) }) });
+function aplicar(x) {
+  AHORA = x.ahora; HOY = new Date(Math.floor(AHORA / 1440) * 864e5).toISOString().slice(0, 10);
+  CENTROS = Object.fromEntries(x.centros.map(c => [c.id, c.nombre])); PROFESIONALES = x.profesionales; FALTAS = x.faltas; FONOS = x.telefonos;
+  DIAS = [...new Set([HOY, ...x.citas.map(c => c.fecha)])].sort().map(unDia);
+  // `fue` dice el día además de la hora: "Hoy 10:15" o "Mar 15, 16:40".
+  const conHora = o => { if (!o) return o; const f = new Date(Math.floor(o.momento / 1440) * 864e5).toISOString().slice(0, 10), hora = hhmm(o.momento);
+    return { ...o, hora, fecha: f, fue: f === HOY ? 'Hoy ' + hora : `${unDia(f).c}, ${hora}` }; };
+  Object.assign(E, { citas: x.citas, espera: x.espera, cupos: x.cupos, resumen: x.resumen, corre: x.corre, avisos: x.avisos,
+    correcciones: x.correcciones.map(conHora), eventos: x.eventos.map(conHora),
+    norma: x.norma, asistencias: x.asistencias, enCurso: x.enCurso.map(conHora), ofertas: x.ofertas.map(o => ({ ...conHora(o), anulada: conHora(o.anulada) })) });
+}
+/** ¿Hay días anteriores registrados? Sin ellos, Jefatura muestra solo hoy: no se compara con lo que no existe. */
+const conPasado = () => E.citas.some(c => c.fecha < HOY);
+let firma = '', pedido = null;
+/** Lee el estado. Devuelve si cambió algo más que la hora. */
+async function cargar() {
+  const r = await fetch('/api/estado'); if (!r.ok) throw new Error('sin datos');
+  const { ahora, ...resto } = await r.json(), nueva = JSON.stringify(resto), cambio = nueva !== firma;
+  firma = nueva; aplicar({ ahora, ...resto }); return cambio;
+}
+/** Pide una acción. Si una regla la impide, muestra el motivo y la pantalla queda al día. `conserva` no redibuja, para no perder lo escrito. */
+async function enviar(ruta, cuerpo, metodo = 'POST', conserva = false) {
+  try {
+    const r = await fetch('/api/' + ruta, { method: metodo, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }),
+      j = await r.json();
+    await cargar(); if (r.ok) return j; if (!conserva) pintar(); avisar(j.error);
+  } catch { avisar('Sin conexión con el servidor. No se guardó.'); }
+  return null;
+}
+// Otra secretaria cambió algo, o avanzó el reloj.
+// El navegador permite unas 6 conexiones por sitio y esta queda abierta: solo la usa la pestaña que se está mirando.
+function escuchar() {
+  let f = null, corte = null;
+  const poner = () => { pedido ??= setTimeout(async () => { pedido = null; try { alCambiar(await cargar()); } catch {} }, 60); };
+  const enLinea = () => { clearTimeout(corte); corte = null; $('red').classList.remove('ver'); document.body.classList.remove('sin-red'); };
+  const abrirCanal = () => {
+    if (f || document.hidden) return; f = new EventSource('/api/cambios');
+    // Sin conexión, la pantalla lo dice: datos viejos que parecen nuevos son peor que no tener datos.
+    f.onerror = () => { corte ??= setTimeout(() => { $('red').innerHTML = `<i></i><b>Sin conexión</b> Datos de las ${hhmm(AHORA)}`;
+      $('red').classList.add('ver'); document.body.classList.add('sin-red'); }, 2500); };
+    f.addEventListener('listo', () => { enLinea(); poner(); }); f.addEventListener('cambio', poner);
+  };
+  const cerrarCanal = () => { clearTimeout(corte); corte = null; f?.close(); f = null; };
+  document.addEventListener('visibilitychange', () => document.hidden ? cerrarCanal() : abrirCanal());
+  addEventListener('pagehide', cerrarCanal); addEventListener('pageshow', abrirCanal); abrirCanal();
+}

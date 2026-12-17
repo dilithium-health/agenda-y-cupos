@@ -1,0 +1,37 @@
+/* Una sola escala de letras, la del Panel, para todas las pantallas. Se carga al final: aquí se decide el tamaño y el peso, no en cada sección.
+   Cada texto cumple un papel, y cada papel tiene una sola forma:
+     título de pantalla 24/620 · cifra 31/560 · título de tarjeta 15/590 · dato 13/540 · acción 13/460 · texto 13/400 · apoyo 12/400 */
+#app {
+  --apoyo: 400 12px/1.4 var(--sans);
+  --texto: 400 13px/1.45 var(--sans);
+  --accion: 460 13px/1.45 var(--sans);
+  --dato: 540 13px/1.45 var(--sans);
+  --titulo: 590 15px/1.35 var(--sans);
+  --destaca: 560 19px/1.25 var(--sans);
+  --cifra: 560 31px/1.2 var(--sans);
+}
+/* Título de tarjeta. Box 1 y las secciones de la ficha también lo son. */
+#app :is(.f > header > b, .cj > header > b, .kpi > span, .cif > span, .sec2 h2, .box .rot, .fi2 h3) { font: var(--titulo) !important; letter-spacing: -.018em; }
+/* El dato por el que se busca: hora, código, persona. */
+#app :is(td b, td .lk, .cola2 b, #z-personas b, .llamar b, .box strong, .box em b, .linea-p b, .bj li > div b, .dona li b, .haz li b, .tj td > b, .al .pac, .bx b) { font: var(--dato) !important; letter-spacing: -.005em; }
+#app .bx b em, #app td b small { font: var(--apoyo) !important; }
+/* Texto corriente. */
+#app :is(td, .llamada .porque, .cola2 li > span, .bj li > span, .dona li, .titular > p) { font: var(--texto); letter-spacing: -.005em; }
+/* Apoyo: lo que acompaña a un dato. */
+#app :is(th, td > span, td > small, .box .rot small, .box strong + span, .box .otros, .box em, .linea-p time, .linea-p div span, .linea-p small, .tres-p dt, .tres-p p, .riesgo-p, .fi small,
+  .f > header > span, .cj > header > span, .haz li p, .haz li small, .kpi > p, .cif > p, .cif > em, .llamar span, .cola2 small, .ctx, #z-personas span) { font: var(--apoyo) !important; letter-spacing: 0; }
+/* Marcas que avisan algo: del tamaño del apoyo, apenas más firmes. */
+#app :is(td > small:not(.am), .box u, .box strong u, .cola2 small, .riesgo-p b, .pr) { font-weight: 460 !important; }
+#app .pr { font-size: 13px; }
+/* Acciones. */
+#app :is(.hacer1, .mini, .nueva, .editar, .haz .lk, .inf-b, .mas) { font: var(--accion); letter-spacing: -.005em; }
+/* Quién es la persona de la pantalla, y las tres respuestas de su ficha. */
+#app .fi h2 { font: var(--destaca) !important; letter-spacing: -.022em; }
+#app .tres-p dd { font: var(--titulo); letter-spacing: -.018em; }
+#app :is(.cif strong, .kpi strong) { font: var(--cifra); letter-spacing: -.045em; }
+#app .cif strong small { font: var(--texto); letter-spacing: 0; }
+#app .cupos .llamada h2 { font: var(--cifra); letter-spacing: -.045em; }
+#app .cupos .llamada h2 small { font: var(--apoyo); letter-spacing: 0; }
+#app :is(.box .am, .box u) { font-size: 12px !important; }
+#app .monitor .hacer1 { font: var(--accion); }
+#app .porque span { font: inherit; }

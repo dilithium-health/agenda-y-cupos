@@ -1,0 +1,92 @@
+/* Informe de Jefatura, en pantalla y en papel */
+.inf-b {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 16px 0 13px;
+  margin-left: auto;
+  border-radius: 99px;
+  background: var(--sua);
+  font-size: 13px;
+  font-weight: 460;
+  color: var(--azul);
+  transition: background .15s;
+}
+.inf-b:hover { background: #E1E8F2; }
+@media (max-width: 640px) {
+  .inf-b { padding: 0 13px 0 11px; }
+}
+
+.bot-i { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.bot-i .inf-b { margin: 0; }
+
+.vol { height: 36px; padding: 0 12px; font-size: 13px; color: var(--tinta2); }
+.vol:hover { color: var(--azul); }
+
+.a4 {
+  width: 100%;
+  max-width: 794px;
+  margin: 4px auto 24px;
+  padding: 48px 52px 40px;
+  background: #FFFFFF;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(20, 35, 60, .1), 0 26px 60px -30px rgba(20, 35, 60, .35);
+  color: #1D2530;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.a4 > header { display: flex; justify-content: space-between; gap: 30px; padding-bottom: 18px; border-bottom: 2px solid var(--noche); }
+.a4 h2 { font-size: 25px; font-weight: 440; letter-spacing: -.035em; line-height: 1.15; margin: 0; color: var(--noche); }
+.a4 header p { margin-top: 5px; color: #4F5A69; }
+.a4 dl { display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: 11.5px; }
+.a4 dt { color: var(--c-noche-texto); }
+.a4 dd { text-align: right; }
+.a4 .concl { margin: 20px 0 4px; font-size: 16px; line-height: 1.45; letter-spacing: -.01em; }
+.a4 b { font-weight: 560; }
+.a4 section { margin-top: 20px; break-inside: avoid; }
+.a4 h3 { font-size: 13px; font-weight: 560; color: var(--noche); margin: 0 0 6px; }
+.a4 table { width: 100%; border-collapse: collapse; }
+.a4 th { font-size: 11px; font-weight: 440; color: var(--c-noche-texto); text-align: right; padding: 4px 0; border-bottom: 1px solid #CBD3DE; }
+.a4 td { text-align: right; padding: 6px 0; border-bottom: 1px solid var(--c-noche-suave); font-variant-numeric: tabular-nums; height: auto; }
+.a4 :is(th, td):first-child { text-align: left; }
+.a4 section li { display: grid; grid-template-columns: 170px minmax(0, 1fr) 84px; align-items: center; gap: 14px; padding: 4px 0; }
+.a4 section li i { height: 12px; border-radius: 3px; background: var(--c-noche-suave); }
+.a4 section li u { display: block; height: 100%; border-radius: 3px; background: var(--cobre); }
+.a4 section li > b { text-align: right; }
+.a4 ol { counter-reset: n; list-style: none; }
+.a4 section ol li { display: block; padding: 3px 0 3px 20px; position: relative; }
+.a4 ol li::before { counter-increment: n; content: counter(n) "."; position: absolute; left: 0; color: var(--c-noche-texto); }
+.a4 strong { font-weight: 500; }
+.a4 footer { margin-top: 22px; padding-top: 12px; border-top: 1px solid #CBD3DE; font-size: 10.5px; color: var(--c-noche-texto); display: grid; gap: 3px; }
+@media (max-width: 640px) {
+  .a4 { padding: 24px 18px; }
+  .a4 > header { display: grid; gap: 12px; }
+  .a4 dl { justify-content: start; }
+  .a4 dd { text-align: left; }
+  .a4 section { overflow-x: auto; }
+  .a4 section li { grid-template-columns: 1fr auto; gap: 4px 10px; }
+  .a4 section li i { grid-column: 1 / -1; grid-row: 2; }
+  .a4 :is(th, td) + :is(th, td) { padding-left: 12px; }
+}
+@media print {
+  .a4 { max-width: none; margin: 0; padding: 0 6px; box-shadow: none; border-radius: 0; font-size: 11.5px; }
+  .a4 section { margin-top: 15px; }
+  html, body, #app { height: auto !important; background: #FFFFFF !important; overflow: visible !important; }
+  .fondo {
+    height: auto !important;
+    background: #FFFFFF !important;
+    overflow: visible !important;
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .inf { display: block !important; padding: 0 !important; margin: 0 !important; }
+  .inf > .titular, .inf > .pers, .riel, .sup, #mensaje, #red { display: none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; }
+}
+@media (max-width: 640px) {
+  #informe { width: 38px; height: 38px; padding: 0; justify-content: center; gap: 0; font-size: 0; }
+}
+
+@page { size: A4; margin: 13mm 15mm; }

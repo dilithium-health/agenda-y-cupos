@@ -1,0 +1,17 @@
+paciente_id,especialidad,prioridad,fecha_ingreso,centro_id
+PAC-031,Cardiología,Media,2026-11-20,C1
+PAC-014,Cardiología,Alta,2026-12-01,C1
+PAC-022,Cardiología,Alta,2026-11-28,C1
+PAC-072,Cardiología,Alta,2026-11-10,C1
+PAC-095,Cardiología,Alta,2026-11-05,C2
+PAC-036,Cardiología,Baja,2026-10-19,C1
+PAC-090,Dermatología,Alta,2026-11-12,C1
+PAC-081,Dermatología,Baja,2026-10-02,C1
+PAC-083,Dermatología,Media,2026-11-08,C1
+PAC-077,Traumatología,Media,2026-11-03,C1
+PAC-093,Traumatología,Media,2026-11-17,C1
+PAC-098,Pediatría,Alta,2026-12-04,C1
+PAC-091,Pediatría,Media,2026-11-13,C1
+PAC-096,Traumatología,Alta,2026-11-22,C2
+PAC-097,Dermatología,Media,2026-11-16,C2
+PAC-099,Pediatría,Media,2026-11-27,C2

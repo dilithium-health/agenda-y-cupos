@@ -1,0 +1,16 @@
+{
+  "name": "Dilithium Health",
+  "short_name": "Dilithium",
+  "description": "Agenda del día, cupos liberados y lista de espera. Prototipo con datos ficticios.",
+  "lang": "es-CL",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F4F4F5",
+  "theme_color": "#F4F4F5",
+  "icons": [
+    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
