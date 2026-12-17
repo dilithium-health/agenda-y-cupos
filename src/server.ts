@@ -8,6 +8,7 @@ import { abrir, rehacer } from './db';
 import { vueltaAlInicio } from './demo';
 import { importar } from './importar';
 import { dia } from './reglas';
+import { cabeceras, limites, mismoSitio } from './seguridad';
 import { aFecha } from './servicio';
 
 const RUTA = process.env.BASE ?? 'cupos.db', DATOS = process.env.DATOS ?? 'datos/paquete', REFERENCIA = process.env.REFERENCIA ?? '2026-12-16 12:00',
@@ -21,8 +22,9 @@ const { api, servicio, avisar } = crearApi(db);
 // La pantalla usa las mismas reglas que el servidor: un solo código, sin copias.
 const reglas = buildSync({ entryPoints: ['src/pantalla.ts'], bundle: true, write: false, format: 'iife', globalName: 'Reglas' }).outputFiles[0]!.text;
 const app = new Hono();
-app.use(async (c, sigue) => { await sigue(); c.header('X-Content-Type-Options', 'nosniff'); c.header('Cache-Control', 'no-cache');
-  c.header('X-Robots-Tag', 'noindex, nofollow'); c.header('Referrer-Policy', 'no-referrer'); });
+const ANFITRION = process.env.HOST ?? '127.0.0.1';
+app.use(cabeceras); app.use(mismoSitio(ANFITRION === '127.0.0.1'));
+if (VOLVER > 0) app.use('/api/*', limites());
 app.use('/api/*', bodyLimit({ maxSize: 64 * 1024, onError: c => c.json({ error: 'Faltan datos o no son válidos' }, 413) }));
 const demo = VOLVER > 0 ? vueltaAlInicio(VOLVER, () => { rehacer(db, () => importar(db, DATOS, REFERENCIA)); avisar(); }) : null;
 if (demo) app.use('/api/*', demo.anotar);
@@ -41,5 +43,5 @@ setInterval(() => {
   ultimo = servicio.ahora(); avisar();
 }, 1000);
 
-serve({ fetch: app.fetch, port: PUERTO, hostname: process.env.HOST ?? '127.0.0.1' }, i =>
+serve({ fetch: app.fetch, port: PUERTO, hostname: ANFITRION }, i =>
   console.log(`Dilithium Health en http://localhost:${i.port}`));

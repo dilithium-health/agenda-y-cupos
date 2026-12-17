@@ -101,6 +101,15 @@ Monitor (lo urgente fijo arriba, lo de hoy por hora y al final los cupos de otro
 
 Inicio de sesión real, envío de llamadas o mensajes y conexión con la ficha clínica. Los nombres y turnos del equipo son inventados.
 
+## Seguridad
+
+- **Otro sitio web no puede registrar nada** desde el mismo navegador: los cambios exigen el mismo origen y JSON. En un computador propio solo se responde a direcciones locales.
+- **La pantalla solo carga archivos propios** (CSP estricta) y no se puede incrustar en otra página. Los textos que escribe una persona se muestran como texto, y en el archivo descargado no actúan como fórmulas.
+- **La demo pública tiene topes** por dirección y en total, y vuelve a los datos del paquete como máximo a las 6 horas. El contenedor corre sin permisos de administrador.
+- **Límite conocido:** no hay inicio de sesión, así que el nombre de quien registra no está verificado. Con pacientes reales sería lo primero por agregar.
+
+Está en `src/seguridad.ts`, con sus pruebas en `test/seguridad.test.ts`.
+
 ## Cómo se prueban las reglas
 
 Además de los criterios de aceptación, `test/azar.test.ts` simula jornadas completas con acciones al azar y compara cada resultado con un verificador que no usa `src/reglas.ts`. También lanza cuatro procesos que responden a la vez por los mismos cupos. `JORNADAS=1500 npm test` hace una corrida más larga.

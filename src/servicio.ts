@@ -229,6 +229,7 @@ export class Servicio {
   private exigirLibre(n: Cita, reservados: Cupo[] = this.cupos()) {
     const ahora = this.ahora(), citas = this.citas();
     if (Number.isNaN(dia(n.fecha)) || momento(n) < ahora) throw new ReglaRota('Ese horario ya pasó');
+    if (dia(n.fecha) > dia(aFecha(ahora)) + 366) throw new ReglaRota('Solo se agenda hasta un año adelante');
     if (boxOcupado(n, citas)) throw new ReglaRota('El box ya está ocupado a esa hora');
     if (profOcupado(n, citas)) throw new ReglaRota('El profesional tiene otra cita a esa hora');
     if (cupoEnOferta(n, reservados, ahora)) throw new ReglaRota('Ese horario es un cupo liberado: se ofrece a la lista de espera');

@@ -27,6 +27,9 @@ const icono = (d, n = 24, v = 34, g = 2) =>
   `<path d="${d}"/></svg>`;
 const LUPA = icono('M12.500 12.500L17 17M8.500 14a5.500 5.500 0 1 0 0-11 5.500 5.500 0 0 0 0 11z', 18, 20, 1.7);
 
+/** Una celda del archivo: entre comillas, y sin que la planilla la tome por una fórmula. */
+const celda = x => `"${String(x).replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`;
+
 // ───────── Acceso ─────────
 function vAcceso() {
   return `<main class="acceso"><canvas id="anillo" aria-hidden="true"></canvas>` +
@@ -523,7 +526,7 @@ document.addEventListener('click', ev => {
     a.href = URL.createObjectURL(new Blob(['\ufeff' +
     [['cupo', 'fecha', 'paciente', 'respuesta', 'hora', 'registro'],
     ...E.ofertas.map(o => { const k = cupoId(o.cupo); return [`${k.esp} ${k.hora}`, k.fecha, o.pac, o.resp, o.hora, o.quien]; })].map(f =>
-    f.join(';')).join('\n')], { type: 'text/csv' })); a.download = 'registro-ofertas.csv'; a.click();
+    f.map(celda).join(';')).join('\n')], { type: 'text/csv' })); a.download = 'registro-ofertas.csv'; a.click();
     avisar(E.ofertas.length ? 'Registro descargado' : 'Registro descargado, aún sin ofertas'); }
   else if ('buscar' in d) { scrollTo(0, 0); q('.fondo').scrollTop = 0; $('buscar').focus(); }
   else if (d.abrir) { const c = cita(+d.abrir); V.dia = c.fecha; abrir(c.box, c.id); }

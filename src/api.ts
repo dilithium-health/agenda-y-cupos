@@ -6,7 +6,8 @@ import { PERIODOS } from './periodos';
 import { HORAS_AVISO } from './reglas';
 import { NoExiste, ReglaRota, Servicio } from './servicio';
 
-const quien = z.string().trim().min(1).max(40);
+// Un nombre, no código: lo que se escribe aquí lo ven las demás pantallas y sale en el archivo descargado.
+const quien = z.string().trim().min(1).max(40).regex(/^[\p{L}\d][\p{L}\d .'-]*$/u);
 const CuerpoEstado = z.object({ estado: z.enum(['confirmada', 'llego', 'atendida', 'cancelada', 'no_asistio']), quien });
 const CuerpoOferta = z.object({ pac: z.string().min(1).max(20), respuesta: z.enum(['Aceptó', 'Rechazó', 'No contestó']), quien });
 const hora = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), fecha = z.iso.date();
