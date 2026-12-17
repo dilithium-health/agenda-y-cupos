@@ -1,0 +1,6 @@
+# Al contenedor entra solo lo que el Dockerfile copia. Esto evita, además, enviar la base local o el historial al construir.
+.git
+node_modules
+*.db
+*.db-*
+.DS_Store

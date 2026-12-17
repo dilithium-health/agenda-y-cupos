@@ -25,7 +25,8 @@ const LISTAS = { 'especialidad-subespecialidad_medica': 'especialidad', consulta
 function importarCodigos(db: DB, carpeta: string) {
   const d = join(carpeta, 'codigos_n231'); if (!existsSync(d)) return; const i = db.prepare('INSERT OR REPLACE INTO codigos VALUES (?, ?, ?)');
   for (const [archivo, lista] of Object.entries(LISTAS)) { const f = readdirSync(d).find(n => n.startsWith(archivo + '_v')); if (!f) throw new Error(`Falta la lista ${archivo}`);
-    for (const c of leerCsv(readFileSync(join(d, f), 'utf8'), ';')) i.run(lista, c['Código'], c.Valor); }
+    for (const c of leerCsv(readFileSync(join(d, f), 'utf8'), ';')) { if (!TEXTO_LIMPIO.test(c['Código'] ?? '') || !TEXTO_LIMPIO.test(c.Valor ?? ''))
+      throw new Error(`${f}: texto no permitido en la lista oficial`); i.run(lista, c['Código'], c.Valor); } }
 }
 /** Nombres que caben en pantalla: sin la aclaración entre paréntesis ni las palabras que todos comparten al inicio. */
 export function nombresCortos(l: string[]) {
@@ -33,11 +34,36 @@ export function nombresCortos(l: string[]) {
   if (p.length > 1) while (p.every(x => x.length > i + 1 && x[i] === p[0]![i])) i++;
   return p.map(x => x.slice(i).join(' '));
 }
+/** Una fecha que existe en el calendario: "2026-02-31" no. */
+const fechaReal = (f: string) => /^\d{4}-\d\d-\d\d$/.test(f) && !Number.isNaN(dia(f)) && new Date(dia(f) * 864e5).toISOString().startsWith(f);
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Los textos de los datos se muestran en pantalla: no pueden traer marcas de HTML ni caracteres de control. */
+const TEXTO_LIMPIO = /^[^<>"`\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]*$/;
+/** Un código de paciente: letras, números y guiones, y nunca el nombre de una propiedad interna de JavaScript, como "__proto__". */
+const codigoValido = (p: string) => /^[\w-]+$/.test(p) && !(p in Object.prototype);
+const PRIORIDADES = ['Alta', 'Media', 'Baja'];
+/** "No asistió" y "no_asistio" son el mismo estado. */
+const sinAdornos = (e: string) => e.trim().toLowerCase().replaceAll('ó', 'o').replaceAll(' ', '_');
+const asistencia = (h: Record<string, string>) => sinAdornos(h.estado_final ?? h.estado ?? '');
+/** Revisa una fila completa. El error dice el archivo, la fila y el dato. */
+function revisar(archivo: string, filas: Record<string, string>[], fechas: string[] = [], prioridad = false) {
+  filas.forEach((f, i) => {
+    const mal = (q: string) => new Error(`${archivo}, fila ${i + 2}: ${q}`);
+    for (const [k, v] of Object.entries(f)) if (!TEXTO_LIMPIO.test(v)) throw mal(`texto no permitido en ${k}`);
+    for (const k of fechas) if (!fechaReal(f[k] ?? '')) throw mal(`fecha inválida "${f[k]}"`);
+    if ('paciente_id' in f && !codigoValido(f.paciente_id ?? '')) throw mal(`código de paciente inválido "${f.paciente_id}"`);
+    if (prioridad && !PRIORIDADES.includes(f.prioridad ?? '')) throw mal(`prioridad inválida "${f.prioridad}"`);
+  });
+}
 /** Carga una carpeta de datos. Todo o nada: si una fila es inválida, no queda una base a medias. */
 export function importar(db: DB, carpeta: string, referencia: string) {
   const leer = (n: string) => { const r = join(carpeta, n); if (!existsSync(r)) throw new Error(`Falta el archivo ${n} en ${carpeta}`);
     return leerCsv(readFileSync(r, 'utf8')); };
   const centros = leer('centros.csv'), nombres = nombresCortos(centros.map(c => c.nombre || c.centro_id!)), agenda = leer('agenda.csv'), espera = leer('lista_espera.csv'), historial = leer('historial_asistencia.csv');
+  revisar('centros.csv', centros); revisar('agenda.csv', agenda); revisar('lista_espera.csv', espera, ['fecha_ingreso'], true);
+  revisar('historial_asistencia.csv', historial, ['fecha']);
+  historial.forEach((h, i) => { if (!['asistio', 'no_asistio', 'cancelada'].includes(asistencia(h)))
+    throw new Error(`historial_asistencia.csv, fila ${i + 2}: estado inválido "${h.estado_final ?? h.estado}"`); });
   const ahora = momento({ fecha: referencia.slice(0, 10), hora: referencia.slice(11, 16) });
   db.transaction(() => {
     const ci = db.prepare('INSERT INTO centros VALUES (?, ?)'); centros.forEach((c, i) => ci.run(c.centro_id, nombres[i]));
@@ -49,7 +75,9 @@ export function importar(db: DB, carpeta: string, referencia: string) {
     agenda.forEach((a, i) => {
       const [fecha = '', hh = ''] = (a.fecha_hora ?? '').split(/[ T]/), hora = hh.slice(0, 5), mal = (q: string) =>
         new Error(`agenda.csv, fila ${i + 2}: ${q}`);
-      if (Number.isNaN(dia(fecha)) || !/^\d\d:\d\d$/.test(hora)) throw mal(`fecha u hora inválida "${a.fecha_hora}"`);
+      // Completa: "04:30 PM" se leería como las 4 de la mañana.
+      if (!fechaReal(fecha) || !HORA.test(hora) || !/^\S{10}[ T]\d\d:\d\d(:\d\d)?$/.test(a.fecha_hora ?? '')) throw mal(`fecha u hora inválida "${a.fecha_hora}"`);
+      if (!/^[1-9]\d{0,2}$/.test(a.duracion_min ?? '')) throw mal(`duración inválida "${a.duracion_min}"`);
       const centro = a.centro_id || unico; if (!centro) throw mal('no se sabe a qué centro pertenece la cita');
       // "B1" es el box 1. Si dos nombres distintos dieran el mismo número, se avisa en vez de mezclarlos.
       const box = Number(String(a.box).replace(/\D/g, '')), rotulo = rotulos.get(`${centro}|${box}`) ?? String(a.box); rotulos.set(`${centro}|${box}`, rotulo);
@@ -71,7 +99,7 @@ export function importar(db: DB, carpeta: string, referencia: string) {
     for (const p of personas) { const otra = enLista.get(clave(p)); if (!otra || ordenEspera(p, otra) < 0) enLista.set(clave(p), p); }
     for (const p of enLista.values()) ei.run(p.pac, p.esp, p.prio, p.desde, p.centro, espera.find(e => e.paciente_id === p.pac)?.tipo_identificador ?? '');
     const hi = db.prepare('INSERT INTO historial VALUES (?, ?, ?)');
-      for (const h of historial) hi.run(h.paciente_id, h.fecha?.slice(0, 10), h.estado_final ?? h.estado);
+      for (const h of historial) hi.run(h.paciente_id, h.fecha?.slice(0, 10), asistencia(h));
     importarCodigos(db, carpeta);
     // Cada especialidad con su código. Si un mismo nombre viniera con dos códigos, o con uno que no existe, se avisa.
     const oficial = db.prepare("SELECT 1 FROM codigos WHERE lista = 'especialidad' AND codigo = ?"), de = new Map<string, string>();

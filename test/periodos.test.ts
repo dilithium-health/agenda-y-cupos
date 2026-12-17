@@ -16,7 +16,7 @@ describe('Comparación por períodos', () => {
     expect(f('hoy', '2026-12-14')[1]).toEqual(['2026-12-11', '2026-12-11']);
     expect(f('tres')).toEqual([['2026-12-14', '2026-12-16'], ['2026-12-09', '2026-12-11']]);
     expect(f('semana')).toEqual([['2026-12-14', '2026-12-16'], ['2026-12-07', '2026-12-09']]);
-    expect(f('mes')).toEqual([['2026-12-01', '2026-12-16'], ['2026-11-02', '2026-11-17']]);
+    expect(f('mes')).toEqual([['2026-12-01', '2026-12-16'], ['2026-11-02', '2026-11-16']]); // El 8 de diciembre es feriado: 11 días hábiles en cada uno.
     expect(f('ano')).toEqual([['2026-01-01', '2026-12-16'], ['2025-01-01', '2025-12-16']]);
   });
   it('el día de hoy da lo mismo que los indicadores', () => {

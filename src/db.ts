@@ -86,6 +86,10 @@ export function abrir(ruta: string): DB {
 }
 function crearTablas(db: DB) {
   db.exec(ESQUEMA);
+  // Una persona está una sola vez en cada lista de espera. Una base anterior que no lo cumpla no se abre, y se dice cómo seguir.
+  try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS espera_una_vez ON espera (pac, esp, centro) WHERE activa = 1'); }
+  catch (e) { if ((e as { code?: string }).code !== 'SQLITE_CONSTRAINT_UNIQUE') throw e; throw new Error('Esta base tiene a una persona dos veces en una misma lista de espera, algo que esta versión no permite. ' +
+    'Bórrala con npm run reiniciar: al iniciar se cargan de nuevo los datos del paquete.'); }
   // Columnas que se agregaron después: el tipo de consulta y de identificador son códigos de la Norma N°231.
   for (const [tabla, columna] of [['citas', 'tipo_consulta'], ['citas', 'tipo_id'], ['espera', 'tipo_id']] as const)
     if (!(db.pragma(`table_info(${tabla})`) as { name: string }[]).some(c => c.name === columna))
@@ -96,6 +100,9 @@ function crearTablas(db: DB) {
   // Bases creadas antes de anotar qué cita a mano sacó a la persona de la lista.
   if (!(db.pragma('table_info(espera)') as { name: string }[]).some(c => c.name === 'salio_por'))
     db.exec('ALTER TABLE espera ADD COLUMN salio_por INTEGER REFERENCES citas');
+  // Si al salir de la lista ya tenía otra hora de esa especialidad: entonces, si la salida fue un error, vuelve igual.
+  if (!(db.pragma('table_info(espera)') as { name: string }[]).some(c => c.name === 'tenia_hora'))
+    db.exec('ALTER TABLE espera ADD COLUMN tenia_hora INTEGER NOT NULL DEFAULT 0');
 }
 /** Solo para la demo pública: rehace las tablas y las llena de nuevo. Todo o nada: si la carga falla, queda lo que había. */
 export function rehacer(db: DB, llenar: () => void) {
@@ -103,7 +110,7 @@ export function rehacer(db: DB, llenar: () => void) {
   try {
     db.transaction(() => {
       for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[])
-        db.exec(`DROP TABLE "${name}"`);
+        db.exec(`DROP TABLE "${name.replaceAll('"', '""')}"`);
       crearTablas(db); llenar();
     })();
   } finally { db.pragma('foreign_keys = ON'); }

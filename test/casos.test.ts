@@ -18,7 +18,8 @@ describe('Dos secretarias a la vez', () => {
   });
   it('quien toma un cupo deja de estar disponible para otro a la misma hora', () => {
     const e = escenario(); e.listaDelEnunciado();
-      e.db.exec("INSERT INTO espera (pac,esp,prio,desde,centro) VALUES ('PAC-022','Cardiología','Alta','2026-11-01','C1')");
+    // Ni escribiendo directo en la base queda dos veces en la misma lista.
+    expect(() => e.db.exec("INSERT INTO espera (pac,esp,prio,desde,centro) VALUES ('PAC-022','Cardiología','Alta','2026-11-01','C1')")).toThrow('UNIQUE');
     const a = e.cupo(), b = e.servicio.cambiarEstado(e.cita('X', '11:30', 'agendada', { prof: 'P3', box: 4 }), 'cancelada', 'S1').cupo!;
     e.servicio.ofrecer(a, 'PAC-022', 'Aceptó', 'S1'); expect(e.servicio.candidatos(b).aptos[0]?.pac).toBe('PAC-014');
   });

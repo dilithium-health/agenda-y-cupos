@@ -705,3 +705,5 @@ body:not(.raton) .esfera:focus-visible::after {
 #app .monitor .al time { white-space: nowrap; }
 .monitor .alertas ul + .rotulo { margin-top: 8px; }
 .monitor .alertas.activas::after { content: ''; flex: none; height: 26px; }
+/* Terminada la jornada, la hora ya no avanza. */
+.pausa1:disabled { opacity: .35; cursor: default; }

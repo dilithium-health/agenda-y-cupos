@@ -18,7 +18,7 @@ function formulario(tipo, ref) {
     campo('c-pac', 'Código correcto', '<input id="c-pac" inputmode="numeric" placeholder="Por ejemplo 052" maxlength="10" autocomplete="off">') :
     tipo === 'espera' ? campo('c-prio', 'Prioridad', `<select id="c-prio">${opciones(['Alta', 'Media', 'Baja'], x.prio)}</select>`) +
       campo('c-esp', 'Especialidad', `<select id="c-esp">${opciones([...new Set(PROFESIONALES.filter(p => p.centro === x.centro).map(p => p.esp))],
-      x.esp)}</select>`) + campo('c-desde', 'Ingresó el', `<input id="c-desde" type="date" max="${HOY}" value="${x.desde}">`) :
+      x.esp)}</select>`) + campo('c-desde', 'Ingresó el', `<input id="c-desde" type="date" min="${[x.desde, Number(HOY.slice(0, 4)) - 5 + HOY.slice(4)].sort()[0]}" max="${HOY}" value="${x.desde}">`) :
     '<p>Dejará de contar para el riesgo. La cita conserva su estado.</p>';
   return `<li class="cor"><form data-form="${tipo}">${que}${campo('c-motivo', 'Motivo',
   `<select id="c-motivo">${opciones(MOTIVOS)}</select>`)}<div>` +

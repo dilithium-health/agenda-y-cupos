@@ -34,7 +34,8 @@ function jornada(semilla: number) {
       if (que < .35) {
         const nuevo = uno(['agendada', 'confirmada', 'llego', 'atendida', 'cancelada', 'cancelada', 'no_asistio'] as const); let ok = true, cupo: unknown = null;
         try { cupo = s.cambiarEstado(c.id, nuevo, 'S1').cupo; } catch (x) { if (!(x instanceof ReglaRota)) throw x; ok = false; }
-        expect(ok).toBe(R1.has(`${c.estado} ${nuevo}`) && !(nuevo === 'no_asistio' && c.inicio > ahora));                                    // R1
+        expect(ok).toBe(R1.has(`${c.estado} ${nuevo}`) && !(nuevo === 'no_asistio' && c.inicio > ahora) &&
+          !((nuevo === 'llego' || nuevo === 'atendida') && Math.floor(c.inicio / 1440) > Math.floor(ahora / 1440)));                        // R1, y llegó el día de la cita
         if (ok) expect(cupo !== null).toBe(nuevo === 'cancelada' && c.inicio - ahora >= 60);                                                  // R2
         if (cupo !== null) n.liberados++;
       } else if (que < .7 && cupos.length) {

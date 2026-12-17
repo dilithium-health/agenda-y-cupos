@@ -10,9 +10,11 @@ const TOPE_MS = 6 * 3_600_000, TOPE_CAMBIOS = 3000;
 export function vueltaAlInicio(minutos: number, restaurar: () => void, reloj: () => number = Date.now) {
   let ultimoUso = reloj(), primero = 0, cambios = 0;
   const anotar: MiddlewareHandler = async (c, sigue) => {
-    if (c.req.path !== '/api/cambios') ultimoUso = reloj();
-    if (c.req.method !== 'GET' && c.req.method !== 'HEAD') { if (!cambios++) primero = reloj(); }
+    // La consulta automática de una pantalla sin canal en vivo tampoco es uso: puede ser una pestaña olvidada.
+    if (c.req.path !== '/api/cambios' && !(c.req.method === 'GET' && c.req.query('sondeo'))) ultimoUso = reloj();
     await sigue();
+    // Cuenta solo lo que se guardó: un pedido rechazado no cambia nada.
+    if (c.req.method !== 'GET' && c.req.method !== 'HEAD' && c.res.status < 400 && !cambios++) primero = reloj();
   };
   const revisar = () => {
     const t = reloj();

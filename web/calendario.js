@@ -10,7 +10,7 @@ const pliegue = (ctx, sel) => { const si = V.cal?.ctx === ctx;
   return `<div class="pliegue ${si ? 'estira' : ''}" id="cal-${ctx}" data-sel="${sel}" ${si ? '' : 'inert'}>` +
   `<div>${si ? meses(sel) : ''}</div></div>`; };
 
-const bloqueado = (f, k) => f < HOY && !(k && V.cal.ctx === 'vista') || cerrado(f) && !k;
+const bloqueado = (f, k) => f < HOY && !(k && V.cal.ctx === 'vista') || (cerrado(f) || muyLejos(f, AHORA)) && !k;
 const contar = () => { const r = {}; for (const c of E.citas) if (c.centro === V.centro && c.estado !== 'cancelada') r[c.fecha] = (r[c.fecha] || 0) +
   1; return r; };
 function mesHtml(m, sel, cuenta) {

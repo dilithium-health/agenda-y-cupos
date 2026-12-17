@@ -1,6 +1,6 @@
 // Pantallas. Las decisiones viven en reglas.js; aquí solo se muestran y se piden.
 const $ = id => document.getElementById(id), q = s => document.querySelector(s), qq = s => [...document.querySelectorAll(s)];
-const V = { vista: 'inicio', per: PERIODO[localStorage.periodo] ? localStorage.periodo : 'semana', dia: '', centro: '', box: null, sel: null,
+const V = { vista: 'inicio', per: Object.hasOwn(PERIODO, localStorage.periodo) ? localStorage.periodo : 'semana', dia: '', centro: '', box: null, sel: null,
   cupo: null, asis: 0, hora: null, fcita: 'todas', prof: '', esp: null, pac: null, busca: '', listo: null, todas: false, abre: {},
   quien: localStorage.quien || 'Secretaria 1' };
 let tAviso;
@@ -30,6 +30,12 @@ const LUPA = icono('M12.500 12.500L17 17M8.500 14a5.500 5.500 0 1 0 0-11 5.500 5
 /** Una celda del archivo: entre comillas, y sin que la planilla la tome por una fórmula. */
 const celda = x => `"${String(x).replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`;
 
+/** El registro completo, también lo anulado, con cuándo y quién. */
+const csvOfertas = () => [['cupo', 'fecha', 'paciente', 'respuesta', 'registrada el', 'hora', 'registro', 'anulada el', 'hora de anulación', 'anuló'],
+  ...E.ofertas.map(o => { const k = cupoId(o.cupo), x = o.anulada;
+    return [`${k.esp} ${k.hora}`, k.fecha, o.pac, o.resp, o.fecha, o.hora, o.quien, ...(x ? [x.fecha, x.hora, x.quien] : ['', '', ''])]; })]
+  .map(f => f.map(celda).join(';')).join('\n');
+
 // ───────── Acceso ─────────
 function vAcceso() {
   return `<main class="acceso"><canvas id="anillo" aria-hidden="true"></canvas>` +
@@ -47,7 +53,7 @@ const MENU = {
     Indicadores: { jhoras: ['Horas', 'reloj'], jcupos: ['Cupos', 'cupos'], jasis: ['Asistencia', 'persona'], jespera: ['Lista de espera', 'fila'] },
     Detalle: { jesp: ['Especialidades', 'boxes'], ofertas: ['Historial', 'registro'] } },
 };
-const ic = (d, n = 20) => icono(d, n, 24, 1.8), esJefa = v => Object.values(MENU.jef).some(o => v in o) || v === 'informe';
+const ic = (d, n = 20) => icono(d, n, 24, 1.8), esJefa = v => Object.values(MENU.jef).some(o => Object.hasOwn(o, v)) || v === 'informe';
 const DIB = { check: 'M5 12.500l4.500 4.500L19 7.500', cruz: 'M7 7l10 10M17 7L7 17',
   vuelta: 'M5 12a7.500 7.500 0 1 0 2.200-5.300L5 9M5 4.500V9h4.500', alerta: 'M12 4.500l8.500 15h-17zM12 10.500v4M12 17h.01',
   reloj: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.500v5l3.500 2',
@@ -122,8 +128,8 @@ const seccion = t => `<header class="sec2"><h2>${t}</h2></header>`;
 const tecla = (k, t, d, si) => `<button class="boton ${si ? 'si' : ''}" ${d} data-tecla="${k.toLowerCase()}" title="Tecla ${k}">${t}</button>`;
 const ACCION = { confirmada: ['Confirmar', 'C'], llego: ['Llegó', 'L'], atendida: ['Marcar atendida', 'T'], no_asistio: ['No asistió', 'F'],
   cancelada: ['Cancelar cita', 'X'] };
-// "No asistió" se ofrece solo cuando la hora ya pasó.
-const acciones = c => CAMBIOS[c.estado].filter(e => e !== 'no_asistio' || falta(c) < 0).sort((a, b) =>
+// "No asistió" se ofrece solo cuando la hora ya pasó; "Llegó" y "Atendida", solo el día de la cita.
+const acciones = c => CAMBIOS[c.estado].filter(e => !antesDeSuHora(c, e, AHORA) && !antesDeSuDia(c, e, AHORA)).sort((a, b) =>
   ['confirmada', 'llego', 'atendida', 'no_asistio', 'cancelada'].indexOf(a) - ['confirmada', 'llego', 'atendida', 'no_asistio',
   'cancelada'].indexOf(b));
 function razon(aptos) {
@@ -442,7 +448,7 @@ function hallazgos(t) {
     `${docs.length || l.length || esperan.length ? '' : '<p>No hay pacientes ni profesionales con ese dato.</p>'}</div>`;
 }
 function ir() {
-  const h = location.hash.slice(1), a = VISTAS[h] ? h : 'inicio', de = V.vista;
+  const h = location.hash.slice(1), a = Object.hasOwn(VISTAS, h) ? h : 'inicio', de = V.vista;
   if (VISTAS[a] && !esJefa(a)) V.ultima = a;
   Object.assign(V, { vista: a, equipo: false, camp: false, det: null, todas: false, box: null, sel: null, mueve: null, nueva: null, resumen: false,
     cal: null, edita: !!V.editaYa, editaYa: false, corr: null, av: null, listo: null }); pintar(a === 'inicio' ? '#entrar' : '#v-' + a);
@@ -523,10 +529,7 @@ document.addEventListener('click', ev => {
     u.scrollHeight : 0; }
   else if ('pausa' in d) { enviar('reloj', { corre: !E.corre }).then(() => pintar('#pausa')); }
   else if ('bajar' in d) { const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['\ufeff' +
-    [['cupo', 'fecha', 'paciente', 'respuesta', 'hora', 'registro'],
-    ...E.ofertas.map(o => { const k = cupoId(o.cupo); return [`${k.esp} ${k.hora}`, k.fecha, o.pac, o.resp, o.hora, o.quien]; })].map(f =>
-    f.map(celda).join(';')).join('\n')], { type: 'text/csv' })); a.download = 'registro-ofertas.csv'; a.click();
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csvOfertas()], { type: 'text/csv' })); a.download = 'registro-ofertas.csv'; a.click();
     avisar(E.ofertas.length ? 'Registro descargado' : 'Registro descargado, aún sin ofertas'); }
   else if ('buscar' in d) { scrollTo(0, 0); q('.fondo').scrollTop = 0; $('buscar').focus(); }
   else if (d.abrir) { const c = cita(+d.abrir); V.dia = c.fecha; abrir(c.box, c.id); }
@@ -555,6 +558,6 @@ document.addEventListener('keydown', ev => {
 });
 cargar().then(() => {
   const h = location.hash.slice(1), y = EQUIPO.find(p => p.id === V.quien) || EQUIPO[0];
-  Object.assign(V, { vista: VISTAS[h] ? h : 'inicio', dia: HOY, quien: y.id, centro: CENTROS[y.centro] ? y.centro : Object.keys(CENTROS)[0] });
+  Object.assign(V, { vista: Object.hasOwn(VISTAS, h) ? h : 'inicio', dia: HOY, quien: y.id, centro: CENTROS[y.centro] ? y.centro : Object.keys(CENTROS)[0] });
     pintar(); escuchar();
 }).catch(() => { $('app').innerHTML = '<p style="padding:40px;text-align:center">No hay conexión con el servidor. Revisa que esté iniciado y recarga la página.</p>'; });

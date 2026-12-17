@@ -71,7 +71,7 @@ function monitor() {
   return `<section class="f monitor" aria-label="Monitor de alertas"><header><b>Monitor</b><div class="conteo" id="conteo">${conteo()}</div>` +
     `<div class="seg ch" role="group" aria-label="Vista">${b('pest', 'activas', 'Activas', MON.pestana === 'activas')}${b('pest', 'historial',
     'Historial', MON.pestana === 'historial')}</div>` +
-    `<button class="pausa1" id="pausa" data-pausa aria-label="${E.corre ? 'Pausar' : 'Seguir'}"  aria-pressed="${!E.corre}">${E.corre ?
+    `<button class="pausa1" id="pausa" data-pausa ${!E.corre && AHORA % 1440 >= JORNADA.hasta ? 'disabled title="La jornada terminó a las 17:00"' : ''} aria-label="${E.corre ? 'Pausar' : 'Seguir'}"  aria-pressed="${!E.corre}">${E.corre ?
     ic('M9 6v12M15 6v12', 16) : ic('M8 6l10 6-10 6z', 16)}</button></header>` +
     `<div id="fijas">${filasFijas()}</div>` +
     `<div class="alertas ${MON.pestana}" id="alertas">${filasMonitor()}</div></section>`;

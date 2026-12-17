@@ -1,5 +1,5 @@
 // Conexión con la API. La pantalla nunca decide: pide la acción y vuelve a leer lo guardado.
-const { ESTADOS, CAMBIOS, VENTANA_RIESGO, FALTAS_RIESGO, enMin, dia, momento, ocupa, seCruzan, puedeCambiar, camino, liberaCupo, boxOcupado, faltasRecientes,
+const { ESTADOS, CAMBIOS, VENTANA_RIESGO, FALTAS_RIESGO, enMin, dia, momento, ocupa, seCruzan, puedeCambiar, camino, antesDeSuDia, antesDeSuHora, muyLejos, JORNADA, liberaCupo, boxOcupado, faltasRecientes,
   ordenEspera, filaPara, horariosLibres, cuposConLista, cerrado, cuandoAvisar, textoAviso, sugerir } = Reglas;
 let HOY = '', AHORA = 0, DIAS = [], CENTROS = {}, PROFESIONALES = [], FALTAS = {}, FONOS = {};
 const E = { enCurso: [], citas: [], espera: [], ofertas: [], cupos: [], eventos: [], resumen: null, corre: false, correcciones: [],
@@ -15,7 +15,9 @@ const unDia = f => ({ f, c: f === HOY ? 'Hoy' : mayus(fechaDe(f, { weekday: 'sho
   fechaDe(f, { day: 'numeric', month: 'long', ...(f.slice(0, 4) !== HOY.slice(0, 4) && { year: 'numeric' }) }) });
 function aplicar(x) {
   AHORA = x.ahora; HOY = new Date(Math.floor(AHORA / 1440) * 864e5).toISOString().slice(0, 10);
-  CENTROS = Object.fromEntries(x.centros.map(c => [c.id, c.nombre])); PROFESIONALES = x.profesionales; FALTAS = x.faltas; FONOS = x.telefonos;
+  // Sin prototipo: un código de los datos nunca se confunde con una propiedad interna de JavaScript.
+  const mapa = o => Object.assign(Object.create(null), o);
+  CENTROS = mapa(Object.fromEntries(x.centros.map(c => [c.id, c.nombre]))); PROFESIONALES = x.profesionales; FALTAS = mapa(x.faltas); FONOS = mapa(x.telefonos);
   DIAS = [...new Set([HOY, ...x.citas.map(c => c.fecha)])].sort().map(unDia);
   // `fue` dice el día además de la hora: "Hoy 10:15" o "Mar 15, 16:40".
   const conHora = o => { if (!o) return o; const f = new Date(Math.floor(o.momento / 1440) * 864e5).toISOString().slice(0, 10), hora = hhmm(o.momento);
@@ -28,8 +30,8 @@ function aplicar(x) {
 const conPasado = () => E.citas.some(c => c.fecha < HOY);
 let firma = '', pedido = null;
 /** Lee el estado. Devuelve si cambió algo más que la hora. */
-async function cargar() {
-  const r = await fetch('/api/estado'); if (!r.ok) throw new Error('sin datos');
+async function cargar(sola = false) {
+  const r = await fetch('/api/estado' + (sola ? '?sondeo=1' : '')); if (!r.ok) throw new Error('sin datos');
   const { ahora, ...resto } = await r.json(), nueva = JSON.stringify(resto), cambio = nueva !== firma;
   firma = nueva; aplicar({ ahora, ...resto }); return cambio;
 }
@@ -45,17 +47,23 @@ async function enviar(ruta, cuerpo, metodo = 'POST', conserva = false) {
 // Otra secretaria cambió algo, o avanzó el reloj.
 // El navegador permite unas 6 conexiones por sitio y esta queda abierta: solo la usa la pestaña que se está mirando.
 function escuchar() {
-  let f = null, corte = null;
+  let f = null, corte = null, sondeo = null;
   const poner = () => { pedido ??= setTimeout(async () => { pedido = null; try { alCambiar(await cargar()); } catch {} }, 60); };
   const enLinea = () => { clearTimeout(corte); corte = null; $('red').classList.remove('ver'); document.body.classList.remove('sin-red'); };
+  // Sin conexión, la pantalla lo dice: datos viejos que parecen nuevos son peor que no tener datos.
+  const sinRed = () => { $('red').innerHTML = `<i></i><b>Sin conexión</b> Datos de las ${hhmm(AHORA)}`; $('red').classList.add('ver');
+    document.body.classList.add('sin-red'); };
   const abrirCanal = () => {
     if (f || document.hidden) return; f = new EventSource('/api/cambios');
-    // Sin conexión, la pantalla lo dice: datos viejos que parecen nuevos son peor que no tener datos.
-    f.onerror = () => { corte ??= setTimeout(() => { $('red').innerHTML = `<i></i><b>Sin conexión</b> Datos de las ${hhmm(AHORA)}`;
-      $('red').classList.add('ver'); document.body.classList.add('sin-red'); }, 2500); };
+    f.onerror = () => {
+      // El servidor no dio el canal (por ejemplo, hay demasiadas pantallas abiertas): se consulta cada 5 s y se vuelve a pedir. 2 es CLOSED.
+      if (f?.readyState === 2) { f.close(); f = null;
+        sondeo ??= setTimeout(() => { sondeo = null; cargar(true).then(c => { enLinea(); alCambiar(c); }, sinRed).finally(abrirCanal); }, 5000); return; }
+      corte ??= setTimeout(sinRed, 2500);
+    };
     f.addEventListener('listo', () => { enLinea(); poner(); }); f.addEventListener('cambio', poner);
   };
-  const cerrarCanal = () => { clearTimeout(corte); corte = null; f?.close(); f = null; };
+  const cerrarCanal = () => { clearTimeout(corte); corte = null; clearTimeout(sondeo); sondeo = null; f?.close(); f = null; };
   document.addEventListener('visibilitychange', () => document.hidden ? cerrarCanal() : abrirCanal());
   addEventListener('pagehide', cerrarCanal); addEventListener('pageshow', abrirCanal); abrirCanal();
 }

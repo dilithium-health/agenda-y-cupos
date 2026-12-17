@@ -5,7 +5,8 @@ const VERBO = { agendada: 'Agendada', confirmada: 'Confirmó', llego: 'Llegó', 
 /** Por qué no se puede elegir un estado. Vacío si se puede. */
 function impide(c, e) {
   if (!camino(c.estado, e).length) return ['no_asistio', 'cancelada'].includes(e) ? 'Ya llegó' : 'Ya pasó';
-  return e === 'no_asistio' && falta(c) > 0 || e === 'atendida' && c.estado !== 'llego' && falta(c) > 0 ? `Desde las ${c.hora}` : '';
+  if (antesDeSuDia(c, e, AHORA) || e === 'no_asistio' && c.fecha > HOY) return `Desde el ${diaDe(c.fecha).c}`;
+  return antesDeSuHora(c, e, AHORA) || e === 'atendida' && c.estado !== 'llego' && falta(c) > 0 ? `Desde las ${c.hora}` : '';
 }
 /** La etiqueta, solo para leer. */
 const pill = c => libre(c) ? '<em class="pl libre">Cupo libre</em>' : `<em class="pl ${c.estado}">${ESTADOS[c.estado]}</em>`;

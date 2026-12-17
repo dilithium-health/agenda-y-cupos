@@ -15,7 +15,7 @@ npm test           # pruebas automáticas
 npm run reiniciar  # borra la base y vuelve a los datos iniciales
 ```
 
-La hora parte detenida en la fecha de referencia, 16-12-2026 a las 12:00, la que indica el paquete. El botón ▶ del monitor la hace avanzar (1 minuto cada 5 segundos). Solo cambia la hora: no inventa llegadas.
+La hora parte detenida en la fecha de referencia, 16-12-2026 a las 12:00, la que indica el paquete. El botón ▶ del monitor la hace avanzar (1 minuto cada 5 segundos) hasta las 17:00, cuando termina la jornada. Para volver a las 12:00, `npm run reiniciar`; la demo pública vuelve sola. Solo cambia la hora: no inventa llegadas.
 
 La demo pública es compartida: lo que hace una persona lo ven las demás. Tras 30 minutos sin uso vuelve a los datos del paquete. En un computador propio eso está apagado y nada se borra solo.
 
@@ -32,6 +32,7 @@ Es una aplicación web: no hay que instalar nada. Quien quiera tenerla con su pr
 | API | `src/api.ts` |
 | Carga de los CSV | `src/importar.ts` |
 | Demo pública: vuelve a los datos originales | `src/demo.ts`, `Dockerfile` |
+| Protecciones web y topes de la demo | `src/seguridad.ts` |
 | Pantallas, un archivo por tema | `web/*.js` |
 | Estilos, un archivo por sección; los colores con nombre están en `base.css` | `web/estilos/` |
 | Pruebas: reglas, API, asistente, pantallas y jornadas al azar | `test/` |
@@ -42,8 +43,11 @@ La pantalla usa el mismo `reglas.ts` que el servidor para explicar, pero quien d
 
 | Método y ruta | Qué hace |
 |---|---|
+| `GET /api/estado` | Todo lo que muestra la pantalla, en un solo pedido |
 | `GET /api/agenda?fecha=&centro=&profesional=` | Citas con estado, riesgo y cambios posibles |
 | `POST /api/citas/:id/estado` | Cambia el estado y, si corresponde, libera el cupo |
+| `GET /api/cupos` | Cupos liberados y quién tomó cada uno |
+| `POST /api/citas/:id/avance` | Lleva la cita hasta un estado pasando por los intermedios |
 | `GET /api/cupos/:id/candidatos` | A quién ofrecer, en orden, y quién queda fuera con su motivo |
 | `POST /api/cupos/:id/ofertas` | Registra aceptó, rechazó o no contestó |
 | `POST /api/citas` | Extra: agenda una cita a mano |
@@ -60,6 +64,7 @@ La pantalla usa el mismo `reglas.ts` que el servidor para explicar, pero quien d
 | `GET /api/comparacion?periodo=semana&centro=C1` | Un período frente al anterior: `hoy`, `tres`, `semana`, `mes` o `ano` |
 | `GET /api/ofertas` | Historial, más la oferta que espera respuesta en cada cupo (`Por responder`) |
 | `GET /api/resumen?centro=C1` | Indicadores de la jefa, de un centro o de todos |
+| `POST /api/reloj` | Hace avanzar o detiene la hora de la demo, hasta las 17:00 |
 | `GET /api/cambios` | Aviso en vivo para que todas las pantallas vean lo mismo |
 
 ## Decisiones
@@ -76,10 +81,13 @@ La pantalla usa el mismo `reglas.ts` que el servidor para explicar, pero quien d
 - **Al cargar los datos**, una cita cancelada no deja cupo si su box ya se volvió a ocupar, y una persona repetida en la misma lista queda una vez, en el lugar que más la favorece.
 - **Un cupo liberado no se ocupa a mano mientras quede alguien en la lista a quien ofrecerlo.** Nadie se salta el orden, tampoco la jefatura: si hay una razón clínica, se corrige la prioridad, con motivo y registro. Cuando la lista se agotó, la hora se puede agendar a otra persona y cuenta como recuperada. Mover una cita nunca usa un cupo liberado.
 - **Quien pide hora hoy puede entrar a la lista de espera,** con su prioridad y la fecha del día. R4 se lee así: «quien espera» es quien está en la lista, porque sin prioridad ni fecha de ingreso R3 no puede ordenarlo.
-- **Quien espera no espera una hora, sino una especialidad en un centro.** Por eso, al agendarle a mano cualquier hora de esa especialidad y centro, sale de la lista, igual que si aceptara un cupo. El enunciado no lo define. Si el código estaba mal y se corrige, la persona recupera su lugar.
+- **Quien espera no espera una hora, sino una especialidad en un centro.** Por eso, al agendarle a mano cualquier hora de esa especialidad y centro, sale de la lista, igual que si aceptara un cupo. Lo mismo si recibe una cita al corregir un código, o si su hora atrasada se mueve al futuro. El enunciado no lo define. Si el código estaba mal y se corrige, la persona recupera su lugar.
 - **Mover una cita no libera un cupo**, porque R2 solo lo hace por cancelación.
 - **"En consulta" es una deducción:** la persona llegó, ya es su hora y aún no se marca atendida. R1 no tiene un estado propio para eso.
 - **"No asistió" solo se acepta desde la hora de la cita.** El enunciado no lo exige, pero R2 supone que la hora ya pasó.
+- **"Llegó" y "atendida" se registran el día de la cita**, aunque la persona llegue antes de su hora. Antes la cerrarían para siempre (R1) y su hora ya no se recuperaría (R2).
+- **Una persona está una sola vez en cada lista**, y también lo impide la base de datos. Si al corregir un código o anular una aceptación vuelve a una lista donde ya estaba, queda en el lugar que más la favorece, como al cargar los datos. Si entretanto ya tiene otra hora de esa especialidad, no vuelve.
+- **Una fecha de ingreso corregida** no puede ser futura ni de hace más de cinco años. Así no se adelanta a alguien con una fecha absurda.
 - **Los pacientes se identifican por su código.** El único dato de contacto es el celular, que se puede anotar en la ficha porque la secretaria trabaja llamando; parte vacío. No se piden nombre ni RUT.
 - **Los datos se corrigen, no se sobrescriben en silencio.** Se guarda el valor anterior, el nuevo, el motivo y quién; la jefa lo ve. Del teléfono solo queda que cambió, sin copiar el número.
 - **Anular una inasistencia no cambia el estado de la cita**, porque R1 no lo permite. Solo deja de contar para R7.
@@ -103,12 +111,14 @@ Inicio de sesión real, envío de llamadas o mensajes y conexión con la ficha c
 
 ## Seguridad
 
-- **Otro sitio web no puede registrar nada** desde el mismo navegador: los cambios exigen el mismo origen y JSON. En un computador propio solo se responde a direcciones locales.
-- **La pantalla solo carga archivos propios** (CSP estricta) y no se puede incrustar en otra página. Los textos que escribe una persona se muestran como texto, y en el archivo descargado no actúan como fórmulas.
-- **La demo pública tiene topes** por dirección y en total, y vuelve a los datos del paquete como máximo a las 6 horas. El contenedor corre sin permisos de administrador.
-- **Límite conocido:** no hay inicio de sesión, así que el nombre de quien registra no está verificado. Con pacientes reales sería lo primero por agregar.
+- **Otro sitio web no puede registrar nada** desde el mismo navegador: los cambios exigen el mismo origen y JSON. Si el servidor escucha solo en el computador, responde únicamente a direcciones locales; `HOST=0.0.0.0` es solo para la demo publicada.
+- **La pantalla solo carga archivos propios** (CSP estricta) y no se puede incrustar en otra página. Lo que escribe una persona se muestra como texto y, en el archivo descargado, no actúa como fórmula. Los datos cargados no pueden traer marcas de HTML ni fechas imposibles: la carga los rechaza entera.
+- **Lo que responde la API no queda guardado** en el disco del navegador, porque puede traer teléfonos.
+- **La demo pública tiene topes** por dirección y en total. La dirección es la de la conexión; detrás de un proxy, solo la cabecera que se declare en `CABECERA_IP` (en Railway, `X-Real-IP`, que su proxy siempre reescribe). La demo vuelve a los datos del paquete a los 30 minutos sin uso, a las 6 horas o a los 3.000 cambios aceptados. Si el aviso en vivo no está disponible, la pantalla consulta cada 5 segundos.
+- **El estado se calcula una vez por cada cambio** y se reutiliza, así que pedirlo muchas veces no frena al resto. El contenedor corre sin permisos de administrador y con la imagen base fija.
+- **Límite conocido:** no hay inicio de sesión, así que el nombre de quien registra no está verificado. Cualquiera puede cambiar la demo compartida. Con pacientes reales sería lo primero por agregar.
 
-Está en `src/seguridad.ts`, con sus pruebas en `test/seguridad.test.ts`.
+Está en `src/seguridad.ts`, con sus pruebas en `test/seguridad.test.ts`. La revisión la hicieron cinco agentes atacando por frentes distintos, con tres verificadores independientes por hallazgo. Lo confirmado está corregido, con pruebas en `test/endurecimiento.test.ts` y `test/servidor.test.ts`.
 
 ## Cómo se prueban las reglas
 
@@ -123,7 +133,7 @@ El paquete está sin cambios en `datos/paquete`. Sus casos de aceptación, inclu
 - **Canceladas que ya vienen en la agenda:** el archivo no dice cuándo se cancelaron. Se asumen conocidas a la hora de referencia, así que las cinco, todas de los días siguientes, parten como cupos por ofrecer.
 - **Teléfonos:** no vienen en el paquete y no se inventan. Se pueden anotar en la ficha; si hay, se muestran al ofrecer un cupo. El recordatorio es simulado, así que no los necesita.
 - **Nombres de centro:** en pantalla se muestran cortos, Providencia y Ñuñoa.
-- **Horario para agendar y mover a mano:** se asume de 08:30 a 17:00, con pausa de 13:00 a 14:00, de lunes a viernes y sin los feriados de fecha fija. Los feriados que cambian cada año no están.
+- **Horario para agendar y mover a mano:** se asume de 08:30 a 17:00, con pausa de 13:00 a 14:00, de lunes a viernes y sin los feriados de fecha fija. Lo exige el servidor, siempre con una hora futura; la pantalla solo propone esas horas. Los feriados que cambian cada año no están.
 
 ## Bibliotecas y materiales de terceros
 
@@ -162,6 +172,7 @@ También descarté una idea mía: que la jefatura pudiera saltarse la lista. Rom
 - **Sabotajes:** errores puestos a propósito en las siete reglas, para comprobar que las pruebas los detectan.
 - **Varios procesos a la vez** respondiendo por los mismos cupos.
 - **Cifras de Jefatura** recalculadas directo desde los CSV.
+- **Ataques con agentes:** cinco agentes atacaron la aplicación por frentes distintos (reglas, navegador, saturación, código y publicación), y cada hallazgo lo revisaron tres agentes más por separado: uno lo reproducía, otro intentaba refutarlo y otro medía su impacto.
 
 ### Qué fallas aparecieron
 
@@ -171,6 +182,7 @@ Las primeras pruebas pasaban y aun así había errores. La revisión encontró, 
 - Una oferta se podía reemplazar en la base sin dejar rastro (R5).
 - Anular una aceptación ya movida a otro día reabría un cupo sobre un box ocupado (R6).
 - Con un formulario abierto, una tecla podía responder la oferta de la pantalla de atrás.
+- Encadenando una corrección y una anulación, una persona podía quedar dos veces en la misma lista y tomar dos cupos.
 - CA2 se podía leer de dos formas. Se cubrieron ambas antes de tener el paquete, y el archivo oficial confirmó la más literal.
 
 ### Límites

@@ -90,9 +90,9 @@ describe('R6: un box, una cita a la vez', () => {
     e.cita('D', '13:00'); e.cita('E', '11:30'); e.cita('F', '12:30', 'agendada', { centro: 'C2', prof: 'P9' });
   });
   it('tampoco deja mover una cita encima de otra', () => {
-    const e = escenario(), a = e.cita('A', '12:00'); e.cita('B', '13:00');
-    expect(() => e.servicio.mover(a, '13:00', 'P1', 'S1')).toThrow('ocupado');
-      expect(e.servicio.mover(a, '13:00', 'P3', 'S1')).toMatchObject({ hora: '13:00', box: 4 });
+    const e = escenario(), a = e.cita('A', '12:00'); e.cita('B', '14:00');
+    expect(() => e.servicio.mover(a, '14:00', 'P1', 'S1')).toThrow('ocupado');
+      expect(e.servicio.mover(a, '14:00', 'P3', 'S1')).toMatchObject({ hora: '14:00', box: 4 });
   });
 });
 

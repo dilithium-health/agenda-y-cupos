@@ -47,3 +47,13 @@ test('si la carga falla, queda lo que había', async () => {
   expect(JSON.stringify(m.servicio.estado())).toBe(antes);
   expect(m.db.pragma('foreign_keys', { simple: true })).toBe(1);
 });
+test('los pedidos rechazados no cuentan como cambios: no fuerzan la vuelta a los datos originales', async () => {
+  const m = montar();
+  for (let i = 0; i < 3; i++) expect((await m.pedir('/reloj', 'POST', { corre: 'no' })).status).toBe(400);
+  m.pasan(31); expect(m.demo.revisar()).toBe(false);
+});
+test('la consulta automática de una pestaña sin canal en vivo no impide la vuelta', async () => {
+  const m = montar(); await cancelar(m);
+  for (let i = 0; i < 6; i++) { m.pasan(5); await m.pedir('/estado?sondeo=1'); }
+  expect(m.demo.revisar()).toBe(true);
+});

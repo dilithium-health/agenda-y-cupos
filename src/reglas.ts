@@ -41,6 +41,11 @@ export const puedeCambiar = (c: { estado: Estado }, nuevo: Estado) => CAMBIOS[c.
 /** R2: solo una cancelación con 60 minutos o más libera el cupo. */
 export const liberaCupo = (c: { fecha: string; hora: string }, nuevo: Estado, ahora: number) => nuevo === 'cancelada' &&
   momento(c) - ahora >= ANTICIPACION;
+/** Llegó y atendida se registran el día de la cita. Antes la cerrarían para siempre (R1) y su hora ya no se recuperaría (R2). */
+export const antesDeSuDia = (c: { fecha: string }, nuevo: Estado, ahora: number) =>
+  (nuevo === 'llego' || nuevo === 'atendida') && dia(c.fecha) > Math.floor(ahora / 1440);
+/** "No asistió" vale desde la hora de la cita, ese minuto incluido. */
+export const antesDeSuHora = (c: { fecha: string; hora: string }, nuevo: Estado, ahora: number) => nuevo === 'no_asistio' && momento(c) > ahora;
 /** R6: dos citas no comparten box al mismo tiempo, contando toda su duración. */
 export const boxOcupado = (b: Bloque, citas: Cita[]) =>
   citas.some(c => c.id !== b.id && c.centro === b.centro && c.box === b.box && ocupa(c) && seCruzan(c, b));
@@ -70,11 +75,21 @@ export function filaPara(cupo: Bloque, espera: Persona[], citas: Cita[], ofertas
   return { aptos: aptos.sort(ordenEspera), fuera: fuera.sort(ordenEspera) };
 }
 
-/** Horario de atención supuesto: el enunciado no lo indica. Solo ordena lo que se propone en pantalla. */
+/** Horario de atención supuesto: el enunciado no lo indica. El servidor lo exige al agendar y mover a mano; la pantalla solo propone esas horas. */
 export const JORNADA = { desde: 510, hasta: 1020, pausa: [780, 840] as const, paso: 30 };
 /** Días sin atención supuestos: fines de semana y feriados de fecha fija. Los feriados que cambian cada año no están. */
 export const cerrado = (f: string) => [0, 6].includes(new Date(dia(f) * 864e5).getUTCDay()) ||
-  ['01-01', '05-01', '09-18', '09-19', '12-25'].includes(f.slice(5));
+  ['01-01', '05-01', '05-21', '07-16', '08-15', '09-18', '09-19', '11-01', '12-08', '12-25'].includes(f.slice(5));
+/** Se agenda y se mueve a mano hasta un año adelante. */
+export const muyLejos = (f: string, ahora: number) => dia(f) > Math.floor(ahora / 1440) + 366;
+/** Por qué una hora elegida a mano queda fuera del horario de atención. Vacío si cabe. */
+export function fueraDeHorario(c: Tramo) {
+  const m = enMin(c.hora);
+  if (cerrado(c.fecha)) return 'Ese día el centro no atiende';
+  if (m < JORNADA.desde || m + c.dur > JORNADA.hasta) return 'Fuera del horario de atención, de 08:30 a 17:00';
+  if (m < JORNADA.pausa[1] && m + c.dur > JORNADA.pausa[0]) return 'Ese horario cae en la pausa de 13:00 a 14:00';
+  return '';
+}
 /** Un cupo liberado que sigue vigente pertenece a la lista de espera: nadie ocupa a mano ese box ni la hora de ese profesional. */
 export const cupoEnOferta = (b: Tramo & { centro: string; box: number; prof: string },
   cupos: (Tramo & { centro: string; box: number; prof: string; tomado: string | null })[],
@@ -89,9 +104,9 @@ export function horariosLibres(c: { id: number; pac: string; fecha: string; dur:
   ahora: number) {
   const boxes = profesionales.filter(p => p.esp === c.esp && p.centro === c.centro), delDia = citas.filter(o => o.fecha === c.fecha),
     r: { hora: string; prof: string; box: number }[] = [];
-  if (cerrado(c.fecha)) return r;
+  if (cerrado(c.fecha) || muyLejos(c.fecha, ahora)) return r;
   for (let m = JORNADA.desde; m + c.dur <= JORNADA.hasta; m += JORNADA.paso) {
-    if (dia(c.fecha) * 1440 + m < ahora || m < JORNADA.pausa[1] && m + c.dur > JORNADA.pausa[0]) continue;
+    if (dia(c.fecha) * 1440 + m <= ahora || m < JORNADA.pausa[1] && m + c.dur > JORNADA.pausa[0]) continue;
     const hora = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     if (delDia.some(o => o.id !== c.id && o.pac === c.pac && ocupa(o) && seCruzan(o, { ...c, hora }))) continue;
     const libres: typeof r = [];

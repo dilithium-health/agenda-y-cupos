@@ -82,8 +82,9 @@ describe('Auditoría: lo que propone siempre se puede hacer', () => {
           { fecha, dur, prof, esp, box, centro }); } catch { /* sin espacio */ }
         m += dur + (r() < .2 ? 15 : 0);
       }
-      for (let i = 0; i < 14; i++) e.espera(`PAC-${100 + Math.floor(r() * 60)}`, uno<Prioridad>(['Alta', 'Media', 'Baja']),
-        `2026-${uno(['10', '11'])}-${10 + Math.floor(r() * 18)}`, uno(['C1', 'C2']), uno(['Cardiología', 'Dermatología']));
+      for (let i = 0; i < 14; i++) { const p = [`PAC-${100 + Math.floor(r() * 60)}`, uno<Prioridad>(['Alta', 'Media', 'Baja']),
+        `2026-${uno(['10', '11'])}-${10 + Math.floor(r() * 18)}`, uno(['C1', 'C2']), uno(['Cardiología', 'Dermatología'])] as const;
+        try { e.espera(...p); } catch { /* ya está en esa lista: la base no deja dos veces a la misma persona */ } }
       for (let i = 0; i < 20; i++) e.falta(`PAC-${100 + Math.floor(r() * 60)}`, `2026-${uno(['08', '10', '11'])}-${10 + i % 18}`);
       // Cancelaciones reales, para que los cupos nazcan por R2, y algunas respuestas ya registradas.
       for (const c of e.servicio.citas().filter(c => (c.estado === 'agendada' || c.estado === 'confirmada') && momento(c) > e.servicio.ahora() &&
