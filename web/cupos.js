@@ -14,7 +14,7 @@ const puedeAnular = o => {
   );
   return !o.anulada && momento(k) > AHORA && (!k.tomado || o.resp === 'Aceptó' || reabierto);
 };
-/** Registro de ofertas: arriba, la que espera respuesta en cada cupo; después, las respondidas, de la más nueva a la más antigua. */
+/** Registro de ofertas: arriba, a quién toca llamar en cada cupo; después, las respondidas, de la más nueva a la más antigua. */
 const tabla = (l, curso = []) =>
   l.length || curso.length
     ? `<div class="tabla"><table><thead><tr><th>Cupo</th><th>Persona</th><th>Respuesta</th><th>Cuándo</th><th>Registró</th>` +
@@ -22,7 +22,7 @@ const tabla = (l, curso = []) =>
         .map(o => {
           const k = cupoId(o.cupo);
           return (
-            `<tr class="curso"><td>${k.esp}, box ${k.box}, ${cuando(k)}</td><td><b>${o.pac}</b></td><td><span>Por responder</span></td><td>${o.fue}</td><td></td>` +
+            `<tr class="curso"><td>${k.esp}, box ${k.box}, ${cuando(k)}</td><td><b>${o.pac}</b></td><td><span>Por llamar</span></td><td>${o.fue}</td><td></td>` +
             `<td></td></tr>`
           );
         })

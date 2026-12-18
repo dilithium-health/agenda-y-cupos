@@ -290,29 +290,33 @@ const conI = f => () =>
             ? '<b>Los indicadores están tardando</b><p>Los datos están a salvo. Se vuelve a intentar cada 4 segundos.</p>'
             : '<p>Calculando…</p>'
         }</section></main>`);
-/** Las ofertas más recientes; el historial completo tiene su propia sección. */
+/** Las ofertas más recientes: primero las que están por llamar y después las respondidas. El historial completo tiene su sección. */
 const ultimasOfertas = () => {
-  const l = E.ofertas
-    .filter(o => mio(cupoId(o.cupo)))
-    .slice(-5)
-    .reverse();
+  const porResponder = E.enCurso.filter(o => mio(cupoId(o.cupo)));
+  const respondidas = E.ofertas.filter(o => mio(cupoId(o.cupo))).reverse();
+  const l = [...porResponder, ...respondidas].slice(0, 5);
+  const respuesta = o => (o.resp === 'Por llamar' ? 'Por llamar' : o.anulada ? `${o.resp} (anulada)` : o.resp);
   return tablaJ(
     'Últimas ofertas',
     'Registradas en el sistema',
     ['Persona', 'Cupo', 'Respuesta', 'Cuándo'],
     l.map(o => {
       const k = cupoId(o.cupo);
-      return [o.pac, `${k.esp}, ${cuando(k)}`, o.anulada ? `${o.resp} (anulada)` : o.resp, o.fue];
+      return [o.pac, `${k.esp}, ${cuando(k)}`, respuesta(o), o.fue];
     }),
-    'Aún no hay respuestas. Aparecen al registrar una en Ofrecer; las que esperan respuesta están en el Historial.',
+    'Aún no hay ofertas. Aparecen cuando se cancela una cita con 1 hora o más de anticipación.',
     [1, 2, 3],
-  ).replace(
-    '</section>',
-    l.length
-      ? '<button class="lk" id="ver-ofertas" data-ir="ofertas">Ver historial completo</button></section>'
-      : '</section>',
-  );
+  )
+    .replace('<section class="f cj">', '<section class="f cj" id="ultimas-ofertas">')
+    .replace(
+      '</section>',
+      l.length
+        ? '<button class="lk" id="ver-ofertas" data-ir="ofertas">Ver historial completo</button></section>'
+        : '</section>',
+    );
 };
+// Sin días anteriores no hay con qué comparar: en vez de dejar la línea vacía, cada cifra dice qué cuenta.
+const oDice = (comparacion, que) => (comparacion === '<em></em>' ? `<em>${que}</em>` : comparacion);
 const vJefa = conI(() => {
   const r = res();
   const { total: a, previo: p } = I();
@@ -324,14 +328,15 @@ const vJefa = conI(() => {
         i: 'cupos',
         t: 'Cupos liberados',
         v: a.liberados,
-        p: cambio(a.liberados, p.liberados, 0),
+        p: oDice(cambio(a.liberados, p.liberados, 0), 'Citas canceladas con 1 hora o más de aviso'),
       },
       {
         ir: 'jcupos',
+        id: 'recuperados',
         i: 'vuelta',
         t: 'Cupos recuperados',
         v: a.recuperados,
-        p: cambio(a.recuperados, p.recuperados, 1),
+        p: oDice(cambio(a.recuperados, p.recuperados, 1), 'Cupos liberados que alguien de la lista tomó'),
       },
       {
         ir: 'jhoras',
@@ -340,7 +345,7 @@ const vJefa = conI(() => {
         t: 'Tiempo perdido',
         v: T(perdidoDe(a)),
         u: uT(),
-        p: cambioT(perdidoDe, citasPerdidas, -1),
+        p: oDice(cambioT(perdidoDe, citasPerdidas, -1), 'Inasistencias, cancelaciones tardías y cupos sin tomar'),
       },
       {
         ir: 'jasis',
@@ -349,7 +354,7 @@ const vJefa = conI(() => {
         t: 'No llegaron',
         v: a.faltaron,
         u: a.faltaron === 1 ? 'cita' : 'citas',
-        p: cambio(a.faltaron, p.faltaron, -1),
+        p: oDice(cambio(a.faltaron, p.faltaron, -1), 'Citas registradas como «no asistió»'),
       },
     ]),
     (conPasado()

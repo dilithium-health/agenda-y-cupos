@@ -214,7 +214,7 @@ export class Servicio {
       for (let i = no.get(f.pac + f.fecha) ?? 0; i < f.n; i++) (r[f.pac] ??= []).push(f.fecha);
     return r;
   }
-  /** La oferta que espera respuesta en cada cupo abierto: a quién le toca y desde cuándo. Se calcula, no se guarda: solo queda fija al responder. */
+  /** En cada cupo abierto, a quién le toca llamar y desde cuándo. Queda escrito en `aperturas` (ver `anotarOfertasAbiertas`); la respuesta, en `ofertas`. */
   enCurso() {
     const ahora = this.ahora();
     const espera = this.espera();
@@ -235,7 +235,7 @@ export class Servicio {
                 id: null,
                 cupo: k.id,
                 pac: toca.pac,
-                resp: 'Por responder' as const,
+                resp: 'Por llamar' as const,
                 momento: Math.max(libre.get(k.id)!, ...previas),
                 quien: '',
                 anulada: null,

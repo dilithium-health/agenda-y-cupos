@@ -69,7 +69,7 @@ La pantalla usa el mismo `reglas.ts` que el servidor para explicar, pero quien d
 | `POST /api/ofertas/:id/anulacion` | Corrige un error sin borrar |
 | `GET /api/sugerencias?centro=C1` | Qué propone el asistente, en orden |
 | `GET /api/comparacion?periodo=semana&centro=C1` | Un período frente al anterior: `hoy`, `tres`, `semana`, `mes` o `ano` |
-| `GET /api/ofertas` | Historial, más la oferta que espera respuesta en cada cupo (`Por responder`) |
+| `GET /api/ofertas` | Historial, más a quién toca llamar en cada cupo abierto (`Por llamar`) |
 | `GET /api/ofertas/abiertas` | A quién se le abrió cada oferta y cuándo, haya respondido o no |
 | `GET /api/resumen?centro=C1` | Indicadores de la jefa, de un centro o de todos |
 | `POST /api/reinicio` | Terminada la jornada, vuelve a las 12:00 con los datos del paquete |

@@ -17,10 +17,10 @@ describe('Criterios de aceptación', () => {
     const r = await e.pedir('POST', `/cupos/${k}/ofertas`, { pac: 'PAC-022', respuesta: 'Rechazó', quien: 'S1' });
     expect(r.status).toBe(201);
     expect(r.json.siguiente).toBe('PAC-014');
-    // Apenas rechaza PAC-022 ya se ven las dos: la respondida y la que espera respuesta.
+    // Apenas rechaza PAC-022 ya se ven las dos: la respondida y a quien toca llamar.
     expect((await e.pedir('GET', '/ofertas')).json.map((o: any) => [o.pac, o.resp])).toEqual([
       ['PAC-022', 'Rechazó'],
-      ['PAC-014', 'Por responder'],
+      ['PAC-014', 'Por llamar'],
     ]);
     await e.pedir('POST', `/cupos/${k}/ofertas`, { pac: 'PAC-014', respuesta: 'Aceptó', quien: 'S1' });
     const { json } = await e.pedir('GET', '/ofertas');

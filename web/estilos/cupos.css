@@ -113,7 +113,7 @@
 .llamada .en-riesgo { margin: 0 0 6px; font-size: 13px; color: var(--c-riesgo); }
 .cola2 b small { margin-left: 8px; font-size: 12px; font-weight: 440; color: var(--c-riesgo); }
 
-/* La oferta que espera respuesta, arriba del registro. */
+/* A quién toca llamar, arriba del registro. */
 .tabla .curso td:nth-child(3) { color: var(--c-atraso); }
 
 /* En celular, las filas largas de opciones se deslizan en vez de apretarse. */

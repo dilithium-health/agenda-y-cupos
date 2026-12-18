@@ -470,9 +470,9 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     const k = e.cupo();
     e.servicio.ofrecer(k, 'PAC-022', 'Rechazó', 'S1');
     for (const v of ['registro', 'cupos', 'ofertas'])
-      expect((await abrirPantalla(e, v)).texto()).toMatch(/PAC-014 Por responder Hoy 10:15 .*PAC-022 Rechazó/);
+      expect((await abrirPantalla(e, v)).texto()).toMatch(/PAC-014 Por llamar Hoy 10:15 .*PAC-022 Rechazó/);
     expect(e.servicio.ofrecer(k, 'PAC-014', 'Aceptó', 'S1').siguiente).toBeNull();
-    expect((await abrirPantalla(e, 'registro')).texto()).not.toContain('Por responder');
+    expect((await abrirPantalla(e, 'registro')).texto()).not.toContain('Por llamar');
   });
   it('Jefatura no compara si no hay días anteriores, y vuelve a hacerlo cuando los hay', async () => {
     const e = escenario();
