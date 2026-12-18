@@ -4,6 +4,8 @@ Gestión de agenda y cupos para un centro médico ambulatorio.
 
 Herramienta para que la secretaria de un centro médico vea la agenda, registre quién llegó y ofrezca cada cupo liberado a la persona que corresponde. La jefa del centro ve cuántos cupos se liberaron y cuántos se recuperaron.
 
+Está pensada para el computador de recepción, de escritorio o portátil. En el celular funciona, pero no es su uso principal.
+
 ## Cómo ejecutar
 
 Requiere Node 20 o superior. Se recomienda 22 o más: ahí SQLite se instala ya compilado.
