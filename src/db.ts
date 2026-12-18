@@ -6,7 +6,7 @@ export type DB = Database.Database;
 const PASOS = Object.entries(CAMBIOS)
   .flatMap(([de, l]) => l.map(a => `'${de}>${a}'`))
   .join(',');
-const FIJAS = ['ofertas', 'anulaciones', 'eventos', 'correcciones'];
+const FIJAS = ['ofertas', 'aperturas', 'anulaciones', 'eventos', 'correcciones'];
 
 // Las reglas que no se pueden romper ni por error también viven en la base de datos.
 const ESQUEMA = `
@@ -76,6 +76,13 @@ CREATE TABLE IF NOT EXISTS ofertas (
   resp TEXT NOT NULL CHECK (resp IN ('Aceptó','Rechazó','No contestó')),
   momento INTEGER NOT NULL,
   quien TEXT NOT NULL
+);
+-- Cada vez que un cupo empieza a ofrecerse a alguien, aunque todavía no haya respondido.
+CREATE TABLE IF NOT EXISTS aperturas (
+  id INTEGER PRIMARY KEY,
+  cupo INTEGER NOT NULL REFERENCES cupos,
+  pac TEXT NOT NULL,
+  momento INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS anulaciones (
   oferta INTEGER PRIMARY KEY REFERENCES ofertas,
@@ -148,6 +155,10 @@ CREATE TRIGGER IF NOT EXISTS ofertas_fijas_u BEFORE UPDATE ON ofertas
 BEGIN SELECT RAISE(ABORT, 'Las ofertas no se modifican'); END;
 CREATE TRIGGER IF NOT EXISTS ofertas_fijas_d BEFORE DELETE ON ofertas
 BEGIN SELECT RAISE(ABORT, 'Las ofertas no se borran'); END;
+CREATE TRIGGER IF NOT EXISTS aperturas_fijas_u BEFORE UPDATE ON aperturas
+BEGIN SELECT RAISE(ABORT, 'Las ofertas abiertas no se modifican'); END;
+CREATE TRIGGER IF NOT EXISTS aperturas_fijas_d BEFORE DELETE ON aperturas
+BEGIN SELECT RAISE(ABORT, 'Las ofertas abiertas no se borran'); END;
 CREATE TRIGGER IF NOT EXISTS anulaciones_fijas_u BEFORE UPDATE ON anulaciones
 BEGIN SELECT RAISE(ABORT, 'Las anulaciones no se modifican'); END;
 CREATE TRIGGER IF NOT EXISTS anulaciones_fijas_d BEFORE DELETE ON anulaciones

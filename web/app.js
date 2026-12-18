@@ -201,7 +201,7 @@ document.addEventListener('click', ev => {
       cambiar(+d.id, d.estado);
     }
   } else if ('volver' in d) cerrarMenu(true);
-  // 5. Terminada la jornada, se puede volver a empezar: también se pregunta antes.
+  // Terminada la jornada, se puede volver a empezar: también se pregunta antes.
   else if ('reinicio' in d)
     abrirMenu(
       b,

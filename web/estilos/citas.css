@@ -254,7 +254,10 @@
 #z-citas { background: linear-gradient(180deg, rgb(126 92 232 / 0) 40%, rgb(126 92 232 / .04) 100%) #FFFFFF; }
 #z-citas .espe { font-style: normal; color: color-mix(in srgb, rgb(var(--e)) 58%, #3A3344); }
 #z-citas .espe::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 9px; border-radius: 50%; background: rgb(var(--e) / .85); vertical-align: 1px; }
-#z-citas .mas.antes { margin-block: -4px 4px; }
+/* Las citas que ya pasaron: una barra al final de la lista, en el tono de la marca. */
+#z-citas .mas.antes { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 14px 0 0; padding: 11px 16px;
+  border-radius: 12px; background: rgba(103, 30, 117, .035); color: color-mix(in srgb, var(--azul) 78%, #8A8494); font-weight: 460; transition: background .25s; }
+#z-citas .mas.antes:hover { background: rgba(103, 30, 117, .07); }
 
 /* Los filtros de Citas se separan de las fechas: son dos cosas distintas. */
 .herr [data-isla="fcita"] { margin-left: 18px; }

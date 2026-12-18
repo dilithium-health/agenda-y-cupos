@@ -1,8 +1,18 @@
-// Ofrecer un cupo: a quién llamar (R2 y R3), la lista de espera del cupo y el registro de ofertas.
+// Ofrecer un cupo: a quién llamar (R3 y R4), la lista de espera del cupo y el registro de ofertas.
 // Cupos: una llamada a la vez
 const puedeAnular = o => {
   const k = cupoId(o.cupo);
-  return !o.anulada && momento(k) > AHORA && (!k.tomado || o.resp === 'Aceptó');
+  // Si la hora volvió a liberarse, una respuesta mal registrada en el cupo anterior todavía se puede corregir.
+  const reabierto = E.cupos.some(
+    x =>
+      x.id !== k.id &&
+      !x.tomado &&
+      x.centro === k.centro &&
+      x.box === k.box &&
+      x.fecha === k.fecha &&
+      x.hora === k.hora,
+  );
+  return !o.anulada && momento(k) > AHORA && (!k.tomado || o.resp === 'Aceptó' || reabierto);
 };
 /** Registro de ofertas: arriba, la que espera respuesta en cada cupo; después, las respondidas, de la más nueva a la más antigua. */
 const tabla = (l, curso = []) =>
@@ -81,7 +91,7 @@ function fichasDeCupos(cupos, elegido) {
       : '';
   return `<div class="fichas-k" role="group" aria-label="Cupos por ofrecer">${aLaVista.map(ficha).join('')}${losDemas}</div>`;
 }
-/** A quién llamar por este cupo (R2 y R3), con los tres botones de respuesta. Si no queda nadie, se puede dar a otra persona. */
+/** A quién llamar por este cupo (R3 y R4), con los tres botones de respuesta. Si no queda nadie, se puede dar a otra persona. */
 function aQuienLlamar(cupo, aptos) {
   const primero = aptos[0];
   if (!primero)

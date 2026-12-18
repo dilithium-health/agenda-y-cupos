@@ -1,6 +1,6 @@
 # Bitácora de uso de IA
 
-Registro para el README final. Se usó Claude Code para diseñar, programar y probar.
+Se usó Claude Code para diseñar, programar y probar.
 
 | Qué propuso la IA | Qué se corrigió y por qué |
 |---|---|

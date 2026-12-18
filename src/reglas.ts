@@ -100,14 +100,22 @@ export const ordenEspera = (a: Persona, b: Persona) =>
   PRIORIDAD[a.prio] - PRIORIDAD[b.prio] || a.desde.localeCompare(b.desde) || a.pac.localeCompare(b.pac);
 
 /** R4 y R5: quién puede tomar el cupo, en orden, y quién queda fuera con su motivo. */
-export function filaPara(cupo: Bloque, espera: Persona[], citas: Cita[], ofertas: OfertaHecha[]) {
-  const ya = new Set(ofertas.filter(o => o.cupo === cupo.id && !o.anulada).map(o => o.pac));
+export const YA_SE_OFRECIO = 'Ya se le ofreció esta hora';
+/** ¿Es la misma hora en el mismo box? Un cupo que se libera de nuevo sigue siendo el mismo cupo para R5. */
+export const mismaHora = (a: Bloque, b: Bloque) =>
+  a.centro === b.centro && a.box === b.box && a.fecha === b.fecha && a.hora === b.hora;
+export function filaPara(cupo: Bloque, espera: Persona[], citas: Cita[], ofertas: OfertaHecha[], cupos: Bloque[] = []) {
+  const respondio = (ids: Set<number>) => new Set(ofertas.filter(o => ids.has(o.cupo) && !o.anulada).map(o => o.pac));
+  const ya = respondio(new Set([cupo.id]));
+  // R5: si esta hora ya se había liberado antes, quien respondió entonces no vuelve a recibirla.
+  const antes = respondio(new Set(cupos.filter(k => k.id !== cupo.id && mismaHora(k, cupo)).map(k => k.id)));
   const aptos: Persona[] = [];
   const fuera: (Persona & { motivo: string })[] = [];
   for (const p of espera) {
     if (p.esp !== cupo.esp || ya.has(p.pac)) continue;
     const otra = citas.find(c => c.pac === p.pac && ocupa(c) && seCruzan(c, cupo));
     if (p.centro !== cupo.centro) fuera.push({ ...p, motivo: 'Espera en otro centro' });
+    else if (antes.has(p.pac)) fuera.push({ ...p, motivo: YA_SE_OFRECIO });
     else if (otra) fuera.push({ ...p, motivo: `Tiene otra cita a las ${otra.hora}` });
     else aptos.push(p);
   }
@@ -149,7 +157,7 @@ export const cuposConLista = <K extends Bloque & { tomado: string | null }>(
   espera: Persona[],
   citas: Cita[],
   ofertas: OfertaHecha[],
-) => cupos.filter(k => !k.tomado && filaPara(k, espera, citas, ofertas).aptos.length > 0);
+) => cupos.filter(k => !k.tomado && filaPara(k, espera, citas, ofertas, cupos).aptos.length > 0);
 /** Horarios de un día donde cabe la cita: box libre, sin cupos por ofrecer y sin cruces para la persona. */
 export function horariosLibres(
   c: { id: number; pac: string; fecha: string; dur: number; esp: string; centro: string },

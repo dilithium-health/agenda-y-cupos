@@ -49,7 +49,14 @@ const CuerpoIngreso = z.object({
   centro: z.string().min(1).max(20),
   quien,
 });
-const num = (t: string) => z.coerce.number().int().positive().parse(t);
+/** Un número de la dirección: solo dígitos. `1e2` o `0x10` no son un número de cita. */
+const num = (t: string) =>
+  Number(
+    z
+      .string()
+      .regex(/^[1-9]\d{0,14}$/)
+      .parse(t),
+  );
 
 export function crearApi(db: DB, extra: { reiniciar?: () => void } = {}) {
   // Cada cambio avisa a todas las pantallas abiertas, para que dos secretarias vean lo mismo.
@@ -70,7 +77,7 @@ export function crearApi(db: DB, extra: { reiniciar?: () => void } = {}) {
   api.get('/agenda', c =>
     c.json(
       servicio.agenda({
-        fecha: c.req.query('fecha'),
+        fecha: fecha.optional().parse(c.req.query('fecha')),
         centro: c.req.query('centro'),
         profesional: c.req.query('profesional'),
       }),
@@ -102,6 +109,7 @@ export function crearApi(db: DB, extra: { reiniciar?: () => void } = {}) {
     return c.json(servicio.ofrecer(num(c.req.param('id')), b.pac, b.respuesta, b.quien), 201);
   });
   api.get('/ofertas', c => c.json([...servicio.ofertas(), ...servicio.enCurso()]));
+  api.get('/ofertas/abiertas', c => c.json(servicio.ofertasAbiertas()));
   api.post('/ofertas/:id/anulacion', async c => {
     servicio.anular(num(c.req.param('id')), z.object({ quien }).parse(await c.req.json()).quien);
     return c.json({ ok: true }, 201);

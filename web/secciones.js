@@ -86,11 +86,16 @@ function filasCitas() {
   const v = l.slice(ini, ini + n);
   return (
     diaDoc() +
-    `${ini ? `<button class="mas antes" data-todas>Ver ${plural(ini, 'cita anterior', 'citas anteriores')}</button>` : ''}<table>` +
+    `<table>` +
     `<thead><tr>` +
     `<th>Hora</th><th>Paciente</th><th>Profesional</th><th>Box</th><th>Duración</th><th>Estado</th><th></th></tr></thead>` +
     `<tbody>${v.map(fila1).join('') || '<tr><td colspan="7" class="vacio">No hay citas en este grupo.</td></tr>'}</tbody></table>${
-      ini + n < l.length ? `<button class="mas" data-todas>Ver las ${l.length} citas del día</button>` : ''
+      // Lo que ya pasó hoy queda al final, en una barra aparte: se despliega con un clic.
+      ini
+        ? `<button class="mas antes" data-todas>Ver ${plural(ini, 'cita anterior', 'citas anteriores')}${ic('M6 9l6 6 6-6', 14)}</button>`
+        : ini + n < l.length
+          ? `<button class="mas" data-todas>Ver las ${l.length} citas del día</button>`
+          : ''
     }`
   );
 }

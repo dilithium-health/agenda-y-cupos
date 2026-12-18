@@ -64,6 +64,10 @@ describe('Casos oficiales del paquete', () => {
     expect((await pedir('GET', '/ofertas')).json.filter((o: any) => o.cupo === k)).toHaveLength(
       esperado_ofertas_registradas,
     );
+    // Y están escritas en la base, no calculadas: una fila por cada persona a quien se le abrió la oferta.
+    const abiertas = (await pedir('GET', '/ofertas/abiertas')).json.filter((o: any) => o.cupo === k);
+    expect(abiertas.map((o: any) => o.pac)).toEqual([...ofertas.map((o: any) => o.paciente_id), esperado_siguiente]);
+    expect(abiertas).toHaveLength(esperado_ofertas_registradas);
   });
   it('CA3: cancelar tarde no libera el cupo', async () => {
     const { cita_inicio, cancelada_en, esperado_cupo_liberado } = oficial.CA3;

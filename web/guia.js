@@ -1,5 +1,6 @@
 // Ayudas de la primera vez. Cada una aparece sola, una vez y en su lugar: la hora al abrir el Panel,
-// el asistente al tocar su esfera y Citas al entrar ahí. Explica en una frase, al lado, y nunca estorba:
+// el asistente al tocar su esfera y Citas al entrar ahí. No están puestas al llegar: aparecen un momento después,
+// cuando la persona ya vio la pantalla. Explica en una frase, al lado, y nunca estorba:
 // no tapa la pantalla ni recibe más clics que el suyo, y todo sigue funcionando debajo.
 const AYUDAS = {
   hora: {
@@ -20,7 +21,8 @@ const AYUDAS = {
     x: 'La agenda del día por box. Toca el estado de una cita para registrar que llegó, que no asistió o que canceló.',
   },
 };
-const GUIA = { cual: null };
+const GUIA = { cual: null, porSalir: null, reloj: 0 };
+const ESPERA_AYUDA = 1400;
 const vistas = () => {
   try {
     return JSON.parse(localStorage.ayudas || '{}');
@@ -28,8 +30,19 @@ const vistas = () => {
     return {};
   }
 };
-/** Muestra una ayuda si aún no se ha visto. Nunca impide usar la aplicación: si algo falla, no aparece. Devuelve si la mostró. */
-function ayuda(cual) {
+/** Deja una ayuda por aparecer dentro de un momento, si aún no se ha visto. Volver a pedirla no reinicia la espera. */
+function ayuda(cual, espera = ESPERA_AYUDA) {
+  if (!AYUDAS[cual] || GUIA.cual || GUIA.porSalir === cual || vistas()[cual]) return false;
+  clearTimeout(GUIA.reloj);
+  GUIA.porSalir = cual;
+  GUIA.reloj = setTimeout(() => {
+    GUIA.porSalir = null;
+    mostrarAyuda(cual);
+  }, espera);
+  return true;
+}
+/** Muestra la ayuda. Nunca impide usar la aplicación: si lo que explica ya no está o algo falla, no aparece. */
+function mostrarAyuda(cual) {
   try {
     const p = AYUDAS[cual];
     const e = p?.donde();
@@ -52,6 +65,8 @@ function ayuda(cual) {
   }
 }
 function cerrarGuia() {
+  clearTimeout(GUIA.reloj);
+  GUIA.porSalir = null;
   GUIA.cual = null;
   $('guia')?.remove();
 }
@@ -97,7 +112,7 @@ document.addEventListener(
     if (GUIA.cual && AYUDAS[GUIA.cual].donde()?.contains(ev.target)) cerrarGuia();
     if (ev.target.closest?.('#esfera') && !vistas().asistente) {
       cerrarGuia();
-      setTimeout(() => ayuda('asistente'), 380);
+      ayuda('asistente', 700);
     }
   },
   true,

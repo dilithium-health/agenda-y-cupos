@@ -21,6 +21,8 @@ import {
   fueraDeHorario,
   JORNADA,
   liberaCupo,
+  mismaHora,
+  YA_SE_OFRECIO,
   momento,
   muyLejos,
   ocupa,
@@ -34,7 +36,6 @@ import {
   type Respuesta,
 } from './reglas';
 
-/** Una regla impide la acción. La API responde 409 con este mensaje. */
 // Formas de las filas que se leen sueltas de la base.
 type Id = { id: number };
 type Clave = { k: string };
@@ -43,6 +44,7 @@ type Nombre = { nombre: string };
 type Liberado = { id: number; liberado: number };
 type Fono = { pac: string; fono: string };
 
+/** Una regla impide la acción. La API responde 409 con este mensaje. */
 export class ReglaRota extends Error {}
 export class NoExiste extends Error {}
 
@@ -220,10 +222,11 @@ export class Servicio {
     const libre = new Map(
       (this.db.prepare('SELECT id, liberado FROM cupos').all() as Liberado[]).map(k => [k.id, k.liberado]),
     );
-    return this.cupos()
+    const cupos = this.cupos();
+    return cupos
       .filter(k => !k.tomado && momento(k) > ahora)
       .flatMap(k => {
-        const toca = filaPara(k, espera, citas, ofertas).aptos[0];
+        const toca = filaPara(k, espera, citas, ofertas, cupos).aptos[0];
         const previas = ofertas.filter(o => o.cupo === k.id).map(o => o.anulada?.momento ?? o.momento);
         return toca
           ? [
@@ -285,7 +288,7 @@ export class Servicio {
     };
   }
   candidatos(idCupo: number) {
-    return filaPara(this.cupo(idCupo), this.espera(), this.citas(), this.ofertas());
+    return filaPara(this.cupo(idCupo), this.espera(), this.citas(), this.ofertas(), this.cupos());
   }
   agenda(f: { fecha?: string; centro?: string; profesional?: string }) {
     const faltas = this.inasistencias();
@@ -409,8 +412,47 @@ export class Servicio {
       .prepare('INSERT INTO eventos (momento, nivel, texto, detalle, centro, quien) VALUES (?, ?, ?, ?, ?, ?)')
       .run(this.ahora(), nivel, texto, c.box ? `${c.esp}, box ${c.box}` : c.esp, c.centro, quien);
   }
+  /**
+   * CA2 y R5: a quién se le está ofreciendo cada cupo queda escrito en el momento en que le toca, no recién cuando responde.
+   * Si la lista cambia antes de la respuesta, queda el rastro de a quién se le ofrecía.
+   */
+  private anotarOfertasAbiertas() {
+    const ultima = this.db.prepare('SELECT pac FROM aperturas WHERE cupo = ? ORDER BY id DESC LIMIT 1');
+    // Si ya respondió por este cupo y vuelve a tocarle (se anuló su respuesta), es un ofrecimiento nuevo.
+    const veces = (tabla: 'aperturas' | 'ofertas', cupo: number, pac: string) =>
+      (this.db.prepare(`SELECT COUNT(*) AS n FROM ${tabla} WHERE cupo = ? AND pac = ?`).get(cupo, pac) as { n: number })
+        .n;
+    const anotar = this.db.prepare('INSERT INTO aperturas (cupo, pac, momento) VALUES (?, ?, ?)');
+    const ahora = this.ahora();
+    for (const o of this.enCurso())
+      if (
+        (ultima.get(o.cupo) as { pac: string } | undefined)?.pac !== o.pac ||
+        veces('ofertas', o.cupo, o.pac) >= veces('aperturas', o.cupo, o.pac)
+      )
+        anotar.run(o.cupo, o.pac, ahora);
+  }
+  /** Tras cargar los datos: anota las ofertas que ya están abiertas. */
+  ponerAlDia() {
+    this.db.transaction(() => this.anotarOfertasAbiertas()).immediate();
+  }
+  /** Todas las ofertas que se han abierto, en orden: a quién y cuándo. */
+  ofertasAbiertas() {
+    return this.db.prepare('SELECT id, cupo, pac, momento FROM aperturas ORDER BY id').all() as {
+      id: number;
+      cupo: number;
+      pac: string;
+      momento: number;
+    }[];
+  }
   private hacer<T>(f: () => T): T {
-    const r = this.db.transaction(f).immediate();
+    const r = this.db
+      .transaction(() => {
+        this.anotarOfertasAbiertas(); // lo que estaba abierto antes del cambio, por si los datos se cargaron aparte
+        const r = f();
+        this.anotarOfertasAbiertas();
+        return r;
+      })
+      .immediate();
     this.alCambiar();
     return r;
   }
@@ -462,7 +504,14 @@ export class Servicio {
       if (momento(cupo) <= ahora) throw new ReglaRota('Este cupo ya venció');
       const primero = this.candidatos(idCupo).aptos[0] as (Persona & { id: number }) | undefined;
       if (!primero) throw new ReglaRota('Nadie de la lista puede tomar este cupo');
-      if (primero.pac !== pac) throw new ReglaRota(`La lista cambió: ahora corresponde llamar a ${primero.pac}`);
+      if (this.candidatos(idCupo).fuera.some(p => p.pac === pac && p.motivo === YA_SE_OFRECIO))
+        throw new ReglaRota(`A ${pac} ya se le ofreció esta hora: corresponde llamar a ${primero.pac}`);
+      if (primero.pac !== pac)
+        throw new ReglaRota(
+          this.espera().some(p => p.pac === pac && p.esp === cupo.esp && p.centro === cupo.centro)
+            ? `La lista cambió: ahora corresponde llamar a ${primero.pac}`
+            : `${pac} no está en la lista de este cupo: corresponde llamar a ${primero.pac}`,
+        );
       const oferta = Number(
         this.db
           .prepare('INSERT INTO ofertas (cupo, pac, espera, resp, momento, quien) VALUES (?, ?, ?, ?, ?, ?)')
@@ -512,7 +561,10 @@ export class Servicio {
         throw new ReglaRota('Esa oferta ya estaba anulada');
       const cupo = this.cupo(oferta.cupo);
       if (momento(cupo) <= this.ahora()) throw new ReglaRota('La hora del cupo ya pasó');
-      if (oferta.resp !== 'Aceptó' && cupo.tomado) throw new ReglaRota(`El cupo ya lo tomó ${cupo.tomado}`);
+      // Si la hora volvió a liberarse, una respuesta mal registrada sigue dejando a la persona fuera (R5): se puede corregir.
+      const reabierto = this.cupos().some(k => k.id !== cupo.id && !k.tomado && mismaHora(k, cupo));
+      if (oferta.resp !== 'Aceptó' && cupo.tomado && !reabierto)
+        throw new ReglaRota(`El cupo ya lo tomó ${cupo.tomado}`);
       if (oferta.resp === 'Aceptó') {
         const c = this.db
           .prepare(
@@ -709,8 +761,13 @@ export class Servicio {
       .run(tipo, pac, ref, campo, antes, despues, motivo, this.ahora(), quien);
   }
   /** El número no se copia al registro: solo queda que cambió, cuándo y por quién. */
+  /** ¿Hay algún registro de esta persona? No hay tabla de pacientes: existe si tiene citas, espera o historial. */
+  private conocido(pac: string) {
+    return ['citas', 'espera', 'historial'].some(t => this.db.prepare(`SELECT 1 FROM ${t} WHERE pac = ?`).get(pac));
+  }
   ponerTelefono(pac: string, texto: string, quien: string) {
     return this.hacer(() => {
+      if (!this.conocido(pac)) throw new NoExiste('Ese paciente no existe');
       const f = celular(texto);
       const antes = this.telefono(pac);
       if (f === null) throw new ReglaRota('Escribe un celular de 9 dígitos, por ejemplo 9 0000 0052');

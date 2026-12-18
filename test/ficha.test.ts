@@ -17,6 +17,10 @@ describe('Teléfono', () => {
   ])('%j queda como %j', (t, f) => expect(celular(t)).toBe(f));
   it('se edita, y el registro no guarda el número', async () => {
     const e = escenario();
+    e.cita('PAC-052', '15:00');
+    expect((await e.pedir('PUT', '/pacientes/PAC-999/telefono', { telefono: '9 0000 0052', quien: 'S1' })).status).toBe(
+      404,
+    ); // nadie con ese código
     const r = await e.pedir('PUT', '/pacientes/PAC-052/telefono', { telefono: '9 0000 0052', quien: 'S1' });
     expect(r).toMatchObject({ status: 200, json: { telefono: '+56900000052' } });
     expect(JSON.stringify(e.servicio.correcciones())).not.toContain('0000');
@@ -83,6 +87,7 @@ describe('Correcciones', () => {
   });
   it('no se pueden editar ni borrar', () => {
     const e = escenario();
+    e.espera('PAC-001', 'Baja', '2026-12-01', 'C1', 'Dermatología');
     e.servicio.ponerTelefono('PAC-001', '900000001', 'S1');
     expect(() => e.db.exec('DELETE FROM correcciones')).toThrow('no se borran');
     expect(() => e.db.exec("UPDATE correcciones SET quien = 'X'")).toThrow('no se modifican');
@@ -92,6 +97,7 @@ describe('Correcciones', () => {
 describe('Recordatorio automático (simulado)', () => {
   const listo = () => {
     const e = escenario();
+    e.espera('PAC-001', 'Baja', '2026-12-01', 'C1', 'Dermatología'); // para que exista: no hay tabla de pacientes
     e.servicio.ponerTelefono('PAC-001', '900000001', 'S1');
     return e;
   };
@@ -149,8 +155,8 @@ describe('Cada recordatorio a su hora', () => {
   });
   it('guarda lo que recibió cada persona, con los datos de su cita', () => {
     const e = escenario();
-    e.servicio.ponerTelefono('PAC-001', '900000001', 'S1');
     e.cita('PAC-001', '12:00');
+    e.servicio.ponerTelefono('PAC-001', '900000001', 'S1');
     e.servicio.configurarAvisos(true, 2);
     e.servicio.avisarCitas();
     expect(e.servicio.avisos().enviados[0]?.texto).toBe(
@@ -163,8 +169,8 @@ describe('Cada recordatorio a su hora', () => {
       ['PAC-001', '13:00'],
       ['PAC-002', '14:30'],
     ] as const) {
-      e.servicio.ponerTelefono(p, '900000001', 'S1');
       e.cita(p, h);
+      e.servicio.ponerTelefono(p, '900000001', 'S1');
     }
     e.servicio.configurarAvisos(true, 2);
     const salidas: string[] = [];

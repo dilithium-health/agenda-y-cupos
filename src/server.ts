@@ -24,8 +24,12 @@ const RUTA = process.env.BASE ?? aqui('cupos.db'),
   CABECERA_IP = process.env.CABECERA_IP;
 const db = abrir(RUTA);
 if (!db.prepare('SELECT 1 FROM centros').get()) importar(db, DATOS, REFERENCIA);
-const cargar = () => rehacer(db, () => importar(db, DATOS, REFERENCIA));
+const cargar = () => {
+  rehacer(db, () => importar(db, DATOS, REFERENCIA));
+  servicio.ponerAlDia();
+};
 const { api, servicio, avisar } = crearApi(db, { reiniciar: cargar });
+servicio.ponerAlDia();
 
 // La pantalla usa las mismas reglas que el servidor: un solo código, sin copias.
 const reglas = buildSync({

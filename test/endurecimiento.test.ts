@@ -206,6 +206,135 @@ describe('Una persona, una sola vez en cada lista', () => {
   });
 });
 
+describe('Ofertas: la misma hora no se ofrece dos veces, y cada oferta queda escrita', () => {
+  it('R5: si quien aceptó cancela, la hora vuelve a ofrecerse, pero no a quienes ya respondieron por ella', async () => {
+    const e = escenario();
+    e.listaDelEnunciado();
+    const k = e.cupo('15:00');
+    const [a, b] = e.servicio.candidatos(k).aptos.map(p => p.pac);
+    e.servicio.ofrecer(k, a!, 'No contestó', 'S1');
+    const cita = e.servicio.ofrecer(k, b!, 'Aceptó', 'S1').cita!;
+    const k2 = e.servicio.cambiarEstado(cita, 'cancelada', 'S1').cupo!; // la misma hora y box, liberada otra vez
+    expect(k2).not.toBe(k);
+    const fila = e.servicio.candidatos(k2);
+    expect(fila.aptos.map(p => p.pac)).not.toContain(a);
+    expect(fila.aptos.map(p => p.pac)).not.toContain(b);
+    expect(fila.fuera.filter(p => [a, b].includes(p.pac)).map(p => p.motivo)).toContain('Ya se le ofreció esta hora');
+    expect(fila.aptos.length).toBeGreaterThan(0);
+    expect(() => e.servicio.ofrecer(k2, a!, 'Aceptó', 'S1')).toThrow(`A ${a} ya se le ofreció esta hora`);
+    // La pantalla calcula lo mismo, y agendar a mano sigue cerrado mientras quede a quién ofrecer.
+    const p = await abrirPantalla(e, 'cupos');
+    expect(p.evaluar(`fila(E.cupos.find(k => k.id === ${k2})).aptos.map(p => p.pac)`)).toEqual(
+      fila.aptos.map(x => x.pac),
+    );
+    expect(p.evaluar(`conLista().some(k => k.id === ${k2})`)).toBe(true);
+    // El asistente no propone ofrecer la hora a quien ya respondió por ella.
+    const tareas = (await e.pedir('GET', '/sugerencias?centro=C1')).json as { cupo?: number; pac?: string }[];
+    expect(tareas.filter(t => t.cupo === k2).map(t => t.pac)).not.toContain(a);
+  });
+  it('R5: una respuesta mal registrada en el cupo anterior se puede anular cuando la hora volvió a liberarse', () => {
+    const e = escenario();
+    e.listaDelEnunciado();
+    const k = e.cupo('15:00');
+    const [a, b] = e.servicio.candidatos(k).aptos.map(p => p.pac);
+    const rechazo = e.servicio.ofrecer(k, a!, 'Rechazó', 'S1').oferta;
+    const cita = e.servicio.ofrecer(k, b!, 'Aceptó', 'S1').cita!;
+    expect(() => e.servicio.anular(rechazo, 'S1')).toThrow('ya lo tomó'); // mientras siga tomado, no hay nada que corregir
+    const k2 = e.servicio.cambiarEstado(cita, 'cancelada', 'S1').cupo!;
+    expect(e.servicio.candidatos(k2).aptos.map(p => p.pac)).not.toContain(a);
+    e.servicio.anular(rechazo, 'S1');
+    expect(e.servicio.candidatos(k2).aptos[0]!.pac).toBe(a);
+  });
+  it('si se liberaría una hora ya ofrecida, el asistente no promete como reemplazo a quien ya respondió por ella', async () => {
+    const e = escenario();
+    e.listaDelEnunciado();
+    const k = e.cupo('15:00');
+    const [a, b] = e.servicio.candidatos(k).aptos.map(p => p.pac);
+    e.servicio.ofrecer(k, a!, 'Rechazó', 'S1');
+    const cita = e.servicio.ofrecer(k, b!, 'Aceptó', 'S1').cita!;
+    const tareas = (await e.pedir('GET', '/sugerencias?centro=C1')).json as { cita?: number; reemplazo?: string }[];
+    expect(tareas.find(t => t.cita === cita)?.reemplazo).not.toBe(a);
+  });
+  it('CA2: si se anula una respuesta y vuelve a tocarle, queda como un ofrecimiento nuevo', () => {
+    const e = escenario();
+    e.listaDelEnunciado();
+    const k = e.cupo('15:00');
+    const a = e.servicio.candidatos(k).aptos[0]!.pac;
+    const antes = e.servicio.ofertasAbiertas().filter(o => o.cupo === k && o.pac === a).length;
+    e.servicio.anular(e.servicio.ofrecer(k, a, 'Aceptó', 'S1').oferta, 'S1');
+    expect(e.servicio.candidatos(k).aptos[0]!.pac).toBe(a);
+    expect(e.servicio.ofertasAbiertas().filter(o => o.cupo === k && o.pac === a)).toHaveLength(antes + 1);
+  });
+  it('CA2: un cupo cargado sin pasar por el servicio queda anotado antes del primer cambio', () => {
+    const e = escenario();
+    e.listaDelEnunciado();
+    const cita = e.cita('PAC-009', '15:00', 'cancelada');
+    e.db.prepare('INSERT INTO cupos (cita, liberado) VALUES (?, ?)').run(cita, e.servicio.ahora());
+    const k = (e.db.prepare('SELECT id FROM cupos WHERE cita = ?').get(cita) as { id: number }).id;
+    const a = e.servicio.candidatos(k).aptos[0]!.pac;
+    expect(e.servicio.ofertasAbiertas()).toEqual([]);
+    e.servicio.ofrecer(k, a, 'Rechazó', 'S1');
+    expect(
+      e.servicio
+        .ofertasAbiertas()
+        .filter(o => o.cupo === k)
+        .map(o => o.pac)[0],
+    ).toBe(a);
+  });
+  it('R5: otra hora del mismo box sí se le puede ofrecer', () => {
+    const e = escenario();
+    e.listaDelEnunciado();
+    const k = e.cupo('15:00');
+    const a = e.servicio.candidatos(k).aptos[0]!.pac;
+    e.servicio.ofrecer(k, a, 'Rechazó', 'S1');
+    expect(e.servicio.candidatos(e.cupo('16:00')).aptos[0]!.pac).toBe(a);
+  });
+  it('CA2: la oferta queda escrita cuando se abre, y si la lista cambia queda el rastro de a quién se le ofrecía', () => {
+    const e = escenario();
+    e.listaDelEnunciado();
+    const k = e.cupo('15:00');
+    const abiertas = () =>
+      e.servicio
+        .ofertasAbiertas()
+        .filter(o => o.cupo === k)
+        .map(o => o.pac);
+    const [a, b] = e.servicio.candidatos(k).aptos.map(p => p.pac);
+    expect(abiertas()).toEqual([a]);
+    e.servicio.ofrecer(k, a!, 'Rechazó', 'S1');
+    expect(abiertas()).toEqual([a, b]);
+    // Entra a la lista alguien con más prioridad antes de que responda: la oferta pasa a esa persona y la anterior no se pierde.
+    e.servicio.esperar({ pac: 'PAC-900', esp: 'Cardiología', prio: 'Alta', centro: 'C1' } as never, 'S1');
+    const ahora = e.servicio.candidatos(k).aptos[0]!.pac;
+    expect(abiertas().at(-1)).toBe(ahora);
+    expect(abiertas().slice(0, 2)).toEqual([a, b]);
+    expect(e.servicio.enCurso().find(o => o.cupo === k)!.pac).toBe(ahora);
+  });
+  it('las ofertas abiertas no se editan, no se borran ni se reemplazan', () => {
+    const e = escenario();
+    e.listaDelEnunciado();
+    e.cupo('15:00');
+    expect(() => e.db.exec("UPDATE aperturas SET pac = 'X'")).toThrow('no se modifican');
+    expect(() => e.db.exec('DELETE FROM aperturas')).toThrow('no se borran');
+    expect(() => e.db.exec("INSERT OR REPLACE INTO aperturas VALUES (1, 1, 'X', 0)")).toThrow(
+      'no se borran ni se reemplazan',
+    );
+  });
+  it('ofrecer a quien no está en la lista dice eso, y no que la lista cambió', () => {
+    const e = escenario();
+    e.listaDelEnunciado();
+    const k = e.cupo('15:00');
+    expect(() => e.servicio.ofrecer(k, 'PAC-777', 'Aceptó', 'S1')).toThrow('PAC-777 no está en la lista de este cupo');
+  });
+  it('un número de cita es solo dígitos, y una fecha inválida no se acepta', async () => {
+    const e = escenario();
+    const id = e.cita('PAC-001', '15:00');
+    for (const raro of ['1e0', '0x1', '1.0', ' 1', '01'])
+      expect((await e.pedir('POST', `/citas/${raro}/estado`, { estado: 'cancelada', quien: 'S1' })).status).toBe(400);
+    expect(e.servicio.cita(id).estado).toBe('agendada');
+    expect((await e.pedir('GET', '/agenda?fecha=basura')).status).toBe(400);
+    expect((await e.pedir('GET', '/agenda?fecha=2026-12-16')).status).toBe(200);
+  });
+});
 describe('Estados, horas y fechas', () => {
   it('llegó y atendida se registran el día de la cita, aunque se llegue antes de la hora', () => {
     const e = escenario();

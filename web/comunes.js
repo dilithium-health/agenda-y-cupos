@@ -30,7 +30,7 @@ const cupoId = id => E.cupos.find(k => k.id === id);
 const cupoDe = id => E.cupos.find(k => k.cita === id);
 const vencido = k => !k.tomado && momento(k) <= AHORA;
 const abiertos = centro => E.cupos.filter(k => !k.tomado && !vencido(k) && (!centro || k.centro === centro));
-const fila = k => filaPara(k, E.espera, E.citas, E.ofertas);
+const fila = k => filaPara(k, E.espera, E.citas, E.ofertas, E.cupos);
 const pendiente = c => ['agendada', 'confirmada'].includes(c.estado);
 const tarde = c => pendiente(c) && momento(c) < AHORA;
 const faltas = pac => faltasRecientes(FALTAS[pac] || [], HOY);

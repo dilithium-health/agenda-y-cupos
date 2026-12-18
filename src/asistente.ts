@@ -72,7 +72,7 @@ export function sugerir(x: Contexto): Sugerencia[] {
     .filter(k => k.centro === x.centro && !k.tomado && momento(k) > x.ahora && !boxOcupado({ ...k, id: -1 }, x.citas))
     .sort((a, b) => momento(a) - momento(b) || a.id - b.id);
   for (const k of libres) {
-    const primero = filaPara(k, x.espera, x.citas, x.ofertas).aptos[0];
+    const primero = filaPara(k, x.espera, x.citas, x.ofertas, x.cupos).aptos[0];
     const faltan = Math.max(0, momento(k) - ANTICIPACION - x.ahora);
     if (primero)
       l.push({
@@ -112,7 +112,9 @@ export function sugerir(x: Contexto): Sugerencia[] {
     const limite = momento(c) - ANTICIPACION;
     if (c.estado !== 'agendada' || limite < x.ahora) continue;
     const riesgo = esRiesgo(x.faltas[c.pac] ?? [], fecha);
-    const reemplazo = filaPara(c, x.espera, x.citas, []).aptos.find(p => p.pac !== c.pac)?.pac ?? null;
+    // Quién tomaría la hora si se liberara: como cupo nuevo (sin número aún), y sin quienes ya respondieron por ella (R5).
+    const reemplazo =
+      filaPara({ ...c, id: -1 }, x.espera, x.citas, x.ofertas, x.cupos).aptos.find(p => p.pac !== c.pac)?.pac ?? null;
     l.push({
       tipo: 'confirmar',
       id: 'r' + c.id,

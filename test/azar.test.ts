@@ -109,13 +109,16 @@ function jornada(semilla: number) {
         const orden = todas(
           `SELECT pac FROM espera e WHERE activa = 1 AND esp = ? AND centro = ?
           AND NOT EXISTS (SELECT 1 FROM citas c WHERE c.pac = e.pac AND ${VIVA} AND c.inicio < ? AND c.inicio + c.dur > ?)
-          AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.cupo = ? AND o.pac = e.pac AND o.id NOT IN (SELECT oferta FROM anulaciones))
+          AND NOT EXISTS (SELECT 1 FROM ofertas o JOIN cupos k2 ON k2.id = o.cupo JOIN citas c2 ON c2.id = k2.cita
+            WHERE o.pac = e.pac AND o.id NOT IN (SELECT oferta FROM anulaciones) AND c2.centro = ? AND c2.box = ? AND c2.inicio = ?)
           ORDER BY CASE prio WHEN 'Alta' THEN 1 WHEN 'Media' THEN 2 ELSE 3 END, desde, pac`,
           k.esp,
           k.centro,
           k.inicio + k.dur,
           k.inicio,
-          k.id,
+          k.centro,
+          k.box,
+          k.inicio,
         ).map(x => x.pac);
         expect(s.candidatos(k.id).aptos.map(p => p.pac)).toEqual(orden);
         const pac = r() < 0.8 ? (orden[0] ?? 'PAC-100') : uno(pacs);
@@ -202,6 +205,22 @@ function jornada(semilla: number) {
     expect(s.enCurso().map(o => [o.cupo, o.pac])).toEqual(
       abiertos.map(k => [k.id, s.candidatos(k.id).aptos[0]?.pac]).filter(x => x[1]),
     );
+    // CA2: esa oferta en curso está escrita. La última anotada de cada cupo abierto es la persona a quien se le ofrece ahora.
+    expect(
+      todas(
+        'SELECT cupo, pac FROM aperturas WHERE id IN (SELECT MAX(id) FROM aperturas GROUP BY cupo) ORDER BY cupo',
+      ).filter(a => abiertos.some(k => k.id === a.cupo) && s.enCurso().some(o => o.cupo === a.cupo)),
+    ).toEqual(
+      s
+        .enCurso()
+        .map(o => ({ cupo: o.cupo, pac: o.pac }))
+        .sort((a, b) => a.cupo - b.cupo),
+    );
+    // R5: nadie recibe dos veces la misma hora del mismo box, aunque el cupo se haya liberado más de una vez.
+    expect(
+      todas(`SELECT o.pac FROM ofertas o JOIN cupos k ON k.id = o.cupo JOIN citas c ON c.id = k.cita
+        WHERE o.id NOT IN (SELECT oferta FROM anulaciones) GROUP BY o.pac, c.centro, c.box, c.inicio HAVING COUNT(*) > 1`),
+    ).toEqual([]);
     const ahoraOfertas = todas('SELECT * FROM ofertas ORDER BY id').map(o => JSON.stringify(o));
     expect(ahoraOfertas.slice(0, ofertas.length)).toEqual(ofertas);
     ofertas = ahoraOfertas; // R5
