@@ -15,7 +15,12 @@ const reglas = buildSync({
 const archivos = [...readFileSync('web/index.html', 'utf8').matchAll(/<script src="([^"]+)"/g)]
   .map(m => m[1]!)
   .filter(f => f !== 'reglas.js');
-const codigo = reglas + archivos.map(f => readFileSync('web/' + f, 'utf8')).join('\n');
+// Cada archivo corre como un script aparte y en el orden de index.html, igual que en el navegador:
+// así, usar al cargar algo que se define en un archivo posterior falla aquí también.
+const guiones = [
+  { nombre: 'reglas.js', codigo: reglas },
+  ...archivos.map(f => ({ nombre: f, codigo: readFileSync('web/' + f, 'utf8') })),
+];
 
 /** Un elemento que acepta cualquier uso y recuerda su HTML. */
 function elemento(datos: Record<string, unknown> = {}): any {
@@ -132,7 +137,7 @@ export async function abrirPantalla(e: ReturnType<typeof escenario>, vista = 'pa
   };
   mundo.window = mundo;
   vm.createContext(mundo);
-  vm.runInContext(codigo, mundo, { filename: 'pantallas.js' });
+  for (const g of guiones) vm.runInContext(g.codigo, mundo, { filename: g.nombre });
   const calma = async () => {
     for (let i = 0; i < 12; i++) {
       await Promise.all(pendientes);

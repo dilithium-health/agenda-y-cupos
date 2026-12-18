@@ -115,6 +115,22 @@ Monitor (lo urgente fijo arriba, lo de hoy por hora y al final los cupos de otro
 
 Inicio de sesión real, envío de llamadas o mensajes y conexión con la ficha clínica. Los nombres y turnos del equipo son inventados.
 
+## Cómo lo llevaría a producción
+
+Esta entrega prioriza que las reglas estén bien y se puedan comprobar. Para usarla con pacientes reales cambiaría esto, en este orden:
+
+| Hoy | En producción | Por qué |
+|---|---|---|
+| Sin inicio de sesión | Cuentas con el sistema de identidad del centro, permisos por rol y registro de quién vio y cambió qué | Es lo primero: hoy el nombre de quien registra no está verificado |
+| Códigos `PAC-001` | Datos personales cifrados, con acceso mínimo y trazado | Son datos de salud |
+| Agenda propia, cargada desde el paquete | Conexión con la agenda y la ficha clínica existentes, por HL7 FHIR | El centro ya tiene esos sistemas: esta aplicación debe leerlos, no reemplazarlos |
+| Recordatorios simulados | Envío real por WhatsApp o SMS, con confirmación de entrega y respuesta de la persona | Es lo que más reduce las inasistencias |
+| SQLite, un archivo en un servidor | PostgreSQL con respaldos, réplica y recuperación ante fallas | Varios servidores y continuidad del servicio |
+| Pantallas sin framework, que arman el HTML como texto | Componentes, con React u otro equivalente | Con pocas pantallas fue más simple y liviano; para que un equipo las mantenga por años conviene una estructura conocida |
+| Un servidor, sin monitoreo | Varios, con monitoreo, alertas y despliegue automático tras las pruebas | Saber de una falla antes que la secretaria |
+
+Lo que no cambiaría: las reglas en un solo archivo que usan el servidor y las pantallas, las protecciones de R1, R5 y R6 dentro de la base, el registro que no se edita ni se borra, y las pruebas. Las reglas no dependen de la base ni de las pantallas, así que ninguno de estos cambios obliga a reescribirlas.
+
 ## Seguridad
 
 - **Otro sitio web no puede registrar nada** desde el mismo navegador: los cambios exigen el mismo origen y JSON. Si el servidor escucha solo en el computador, responde únicamente a direcciones locales; `HOST=0.0.0.0` es solo para la demo publicada.
