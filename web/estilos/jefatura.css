@@ -335,3 +335,6 @@
   .herr.pers.solo { margin-top: -50px; justify-content: flex-end; pointer-events: none; }
   .herr.pers.solo > * { pointer-events: auto; margin-left: auto; }
 }
+
+/* Períodos sin datos todavía: a la vista, pero apagados. */
+.pers .seg button:disabled { opacity: .38; cursor: default; }

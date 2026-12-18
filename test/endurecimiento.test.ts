@@ -222,6 +222,12 @@ describe('Pantalla', () => {
     expect(p.evaluar(`acciones(cita(${id}))`)).not.toContain('llego');
     for (const x of ['llego', 'atendida', 'no_asistio']) expect(p.evaluar(`impide(cita(${id}), '${x}')`)).toBe('Desde el Jue 17');
   });
+  it('Jefatura muestra siempre los períodos; sin días anteriores, solo Hoy está activo', async () => {
+    const h = (await abrirPantalla(escenario(), 'jefa')).html();
+    expect(h).toMatch(/id="pe-hoy"[^>]*aria-pressed="true" >/); for (const k of ['tres', 'semana', 'mes', 'ano']) expect(h).toMatch(new RegExp(`id="pe-${k}"[^>]*disabled`));
+    const e = escenario(); e.cita('PAC-001', '10:00', 'atendida', { fecha: '2026-12-15' });
+    expect((await abrirPantalla(e, 'jefa')).html()).not.toMatch(/id="pe-semana"[^>]*disabled/);
+  });
   it('el archivo descargado dice qué ofertas se anularon, cuándo y quién, y no actúa como fórmula', async () => {
     const e = escenario(); e.listaDelEnunciado(); const { oferta } = e.servicio.ofrecer(e.cupo(), 'PAC-022', 'Rechazó', 'S1'); e.servicio.anular(oferta, 'S2');
     const p = await abrirPantalla(e, 'registro'), fila = String(p.evaluar('csvOfertas()')).split('\n').find(l => l.includes('Rechazó'))!;
@@ -232,6 +238,30 @@ describe('Pantalla', () => {
     expect(antes.html()).toContain('id="mas30"'); expect(antes.html()).toContain('fecha de referencia del paquete');
     const fin = await abrirPantalla(escenario('17:00'), 'citas');
     expect(fin.html()).toContain('Jornada terminada'); expect(fin.html()).not.toContain('id="mas30"');
+  });
+  it('terminada la jornada se puede reiniciar; antes, no', async () => {
+    const e = escenario('16:59'); let veces = 0; const { api } = crearApi(e.db, { reiniciar: () => { veces++; } }),
+      pedir = async () => (await api.request('/api/reinicio', { method: 'POST' })).status;
+    expect(await pedir()).toBe(409); e.servicio.reloj(false, e.servicio.ahora() + 1); expect(await pedir()).toBe(201); expect(veces).toBe(1);
+    expect((await e.pedir('POST', '/reinicio', {})).status).toBe(404); // sin esa opción, la ruta no hace nada
+    expect((await abrirPantalla(escenario('17:00'), 'citas')).html()).toContain('id="reinicio"');
+  });
+  it('cada centro tiene sus dos secretarias, y en cada uno se ven solo las suyas', async () => {
+    const p = await abrirPantalla(escenario()); expect(p.evaluar('EQUIPO.map(x => x.centro)')).toEqual(['C1', 'C1', 'C2', 'C2']);
+    expect(p.html()).toContain('data-quien="Secretaria 2"'); expect(p.html()).not.toContain('data-quien="Secretaria 3"');
+    await p.pulsar(b => b.dataset.centro === 'C2'); expect(p.evaluar('V.quien')).toMatch(/Secretaria [34]/);
+    expect(p.html()).not.toContain('data-quien="Secretaria 1"'); expect(p.html()).not.toContain('data-quien="Secretaria 2"');
+  });
+  it('Citas se filtra por especialidad', async () => {
+    const e = escenario(); e.cita('PAC-001', '15:00'); e.cita('PAC-002', '15:00', 'agendada', { prof: 'P2', esp: 'Dermatología', box: 2 });
+    const p = await abrirPantalla(e, 'citas'); p.evaluar("V.fesp = 'Dermatología'; pintar()");
+    expect(p.html()).toContain('PAC-002'); expect(p.html()).not.toContain('ct-1"');
+  });
+  it('el buscador entrega al paciente con sus citas y su profesional', async () => {
+    const e = escenario(); e.cita('PAC-052', '15:00'); e.espera('PAC-052', 'Alta', '2026-12-01', 'C1', 'Dermatología');
+    const p = await abrirPantalla(e), h = String(p.evaluar(`(() => { const z = {}, antes = document.getElementById;
+      document.getElementById = id => id === 'hallazgos' ? z : antes(id); hallazgos('052'); document.getElementById = antes; return z.innerHTML; })()`));
+    expect(h).toContain('data-ficha="PAC-052"'); expect(h).toContain('Espera Dermatología'); expect(h).toContain('Cardiología, P1'); expect(h).not.toContain('data-estado');
   });
   it('+30 min salta media hora, sin pasar de las 17:00 ni cambiar si el reloj anda', async () => {
     const e = escenario('16:20'), mas = () => e.pedir('POST', '/reloj', { adelanta: 30 }), hora = () => e.servicio.ahora() % 1440;

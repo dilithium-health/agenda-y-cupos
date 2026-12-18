@@ -21,7 +21,8 @@ const RUTA = process.env.BASE ?? aqui('cupos.db'), DATOS = process.env.DATOS ?? 
   CABECERA_IP = process.env.CABECERA_IP;
 const db = abrir(RUTA);
 if (!db.prepare('SELECT 1 FROM centros').get()) importar(db, DATOS, REFERENCIA);
-const { api, servicio, avisar } = crearApi(db);
+const cargar = () => rehacer(db, () => importar(db, DATOS, REFERENCIA));
+const { api, servicio, avisar } = crearApi(db, { reiniciar: cargar });
 
 // La pantalla usa las mismas reglas que el servidor: un solo código, sin copias.
 const reglas = buildSync({ entryPoints: [aqui('src/pantalla.ts')], bundle: true, write: false, format: 'iife', globalName: 'Reglas' }).outputFiles[0]!.text;
@@ -30,7 +31,7 @@ const app = new Hono();
 app.use(cabeceras); app.use(mismoSitio(esLocal(ANFITRION)));
 app.use('/api/*', bodyLimit({ maxSize: 64 * 1024, onError: c => c.json({ error: 'Faltan datos o no son válidos' }, 413) }));
 if (VOLVER > 0) app.use('/api/*', limites(TOPES, Date.now, CABECERA_IP ? cabeceraIp(CABECERA_IP) : conexion));
-const demo = VOLVER > 0 ? vueltaAlInicio(VOLVER, () => { rehacer(db, () => importar(db, DATOS, REFERENCIA)); avisar(); }) : null;
+const demo = VOLVER > 0 ? vueltaAlInicio(VOLVER, () => { cargar(); avisar(); }) : null;
 if (demo) app.use('/api/*', demo.anotar);
 app.route('/', api);
 app.get('/reglas.js', c => c.body(reglas, 200, { 'Content-Type': 'text/javascript; charset=utf-8' }));

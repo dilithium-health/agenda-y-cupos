@@ -66,8 +66,8 @@ const DIB = { check: 'M5 12.500l4.500 4.500L19 7.500', cruz: 'M7 7l10 10M17 7L7 
   campana: 'M6 16v-5a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4', registro: 'M6 3h9l4 4v14H6zM9.500 12h6M9.500 16h6',
   lupa: 'M15.500 15.500L20 20M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13z' };
 // Equipo (inventado): cada oferta queda a nombre de quien está en turno.
-const EQUIPO = [['Secretaria 1', 0, '08:00', '14:00'], ['Secretaria 2', 0, '11:00', '17:00'],
-  ['Secretaria 3', 1, '08:00', '14:00']].map(([id, n, de, a], i) => ({ id, ini: 'S' + (i + 1), get centro() { return Object.keys(CENTROS)[n]; }, de, a }));
+const EQUIPO = [['Secretaria 1', 0, '08:00', '14:00'], ['Secretaria 2', 0, '11:00', '17:00'], ['Secretaria 3', 1, '08:00', '14:00'],
+  ['Secretaria 4', 1, '11:00', '17:00']].map(([id, n, de, a], i) => ({ id, ini: 'S' + (i + 1), get centro() { return Object.keys(CENTROS)[n]; }, de, a }));
 function turno(p) { const m = AHORA - dia(HOY) * 1440; return m < enMin(p.de) ? [`Entra a las ${p.de}`, ''] : m >= enMin(p.a) ?
   ['Terminó su turno', ''] : [`En turno hasta las ${p.a}`, 'on']; }
 function persona(j) {
@@ -77,7 +77,7 @@ function persona(j) {
   const hoy = hechas.length ? `${plural(hechas.length, 'llamada', 'llamadas')}, ${plural(rec, 'cupo', 'cupos')}` : 'Sin llamadas hoy';
   const cara = p => `<i class="${turno(p)[1]}">${p.ini}</i>`;
   return `<div class="yo2 ${V.equipo ? 'abre' : ''}"><div class="equipo" id="equipo" ${V.equipo ? '' : 'inert'}>` +
-    `<div>${EQUIPO.filter(p => p !== y).map(p =>
+    `<div>${EQUIPO.filter(p => p !== y && p.centro === y.centro).map(p =>
     `<button id="eq-${p.ini}" data-quien="${p.id}">${cara(p)}<span>` +
     `<b>${p.id}</b>${turno(p)[1] ? CENTROS[p.centro] : turno(p)[0]}</span></button>`).join('')}</div></div>` +
     `<button class="tarj" id="yo" data-equipo aria-expanded="${!!V.equipo}" aria-controls="equipo" aria-label="${y.id}, cambiar de secretaria">${cara(y)}` +
@@ -91,7 +91,7 @@ function abrirOtras(si) { const r = q('.riel'); if (!r || !$('otras')) return; r
 const LED = '<span class="led" title="Conexión con el servidor"><i></i><span class="con">En línea</span><span class="sin">Sin conexión</span></span>';
 /** Avanzar y +30 min, junto a la hora. A las 17:00 termina la jornada y se apagan. */
 const controlesHora = () => { const fin = !E.corre && AHORA % 1440 >= JORNADA.hasta;
-  return fin ? '<span class="fin-j">Jornada terminada</span>' :
+  return fin ? '<span class="fin-j">Jornada terminada</span><button class="pausa1" id="reinicio" data-reinicio>Reiniciar</button>' :
     `<button class="pausa1" id="pausa" data-pausa aria-pressed="${E.corre}">${E.corre ? 'Pausar' : 'Avanzar'}</button>` +
     `<button class="pausa1" id="mas30" data-mas30>+30 min</button>`; };
 const AYUDA_HORA = 'Hora de la demo. Parte el 16-12-2026 a las 12:00, la fecha de referencia del paquete. Puedes adelantarla hasta las 17:00.';
@@ -203,12 +203,18 @@ function listaBoxes() {
   V.dia = HOY; const bs = boxesCentro();
   // Cada línea responde qué pasa ahora en ese box, con palabras: quién está, quién falta, cuándo sigue o si ya terminó.
   const ahora = (l, d) => { const en = l.find(enConsulta), t = l.find(tarde), s = l.find(c => c.estado === 'llego'), g = l.find(c => pendiente(c) && falta(c) >= 0);
-    return en ? ['ve', en.pac, 'en consulta'] : s ? ['ve', s.pac, 'ya llegó'] : t ? ['am', t.pac, `${enHm(AHORA - momento(t))} tarde`] : g ? ['', '', `Sigue ${g.hora}`] :
+    return en ? ['ve', en.pac, ''] : s ? ['ve', s.pac, ''] : t ? ['am', t.pac, `${enHm(AHORA - momento(t))} tarde`] : g ? ['', '', `Sigue ${g.hora}`] :
       ['fin', '', l.length ? 'Terminó' : 'Sin citas']; };
-  return `<header><b>Boxes</b><button class="mini2" data-ir="hoy">Ver todos</button></header>` + (bs.length ? `<ul class="bx">${bs.map(n => {
-    const l = deBox(n).filter(c => c.estado !== 'cancelada'), [k, quien, que] = ahora(l), d = turnoAhora(n, l.find(enConsulta) || l.find(tarde) || l.find(c => pendiente(c) && falta(c) >= 0));
-    return `<li><button id="b-${n}" data-box="${n}" title="${turnosBox(n).map(x => `${x.prof}, ${x.esp}`).join('. ')}"><b>Box ${n}</b>` +
-      `<em ${quien ? 'class="oculto"' : ''} style="--e:${tonoDe(d.esp)}">${d.esp}</em> <span class="${k}">${quien ? `<strong>${quien},</strong> ` : ''}${que}</span></button></li>`; }).join('')}</ul>` :
+  // Un mapa del centro: cada box siempre en su lugar, con su número y una sola palabra. El resto se ve al pasar por encima o al abrirlo.
+  const n1 = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+  const casilla = n => { const l = deBox(n).filter(c => c.estado !== 'cancelada'), [k, quien, que] = ahora(l), sigue = l.find(c => pendiente(c) && falta(c) >= 0),
+    d = turnoAhora(n, l.find(enConsulta) || l.find(tarde) || sigue), cuenta = e => l.filter(c => c.estado === e).length, at = cuenta('atendida'), no = cuenta('no_asistio');
+    const dice = quien || (sigue ? sigue.hora : l.length ? 'Listo' : 'Libre'), largo = quien ? `${quien}${k === 'am' ? `, ${que}` : l.some(enConsulta) ? ', en consulta' : ', ya llegó y espera su hora'}` : sigue ? `sigue a las ${sigue.hora}` :
+      l.length ? 'terminó por hoy' : 'sin citas hoy';
+    return `<li><button id="b-${n}" data-box="${n}" class="${k || 'sig'}" aria-label="Box ${n}, ${d.esp}, ${largo}" ` +
+      `title="${turnosBox(n).map(x => `${x.esp}, ${x.prof}`).join('. ')}. ${n1(at, 'atendida', 'atendidas')}, ${n1(no, 'no llegó', 'no llegaron')}, ${l.length - at - no} por atender">` +
+      `<b>Box ${n}</b><span>${dice}</span></button></li>`; };
+  return `<header><b>Boxes</b></header>` + (bs.length ? `<ul class="mapa-b">${bs.map(casilla).join('')}</ul>` :
     '<p class="vacio">Este centro aún no tiene agenda cargada.</p>');
 }
 // Solo cantidades: el detalle de cada caso vive en el Asistente o en el Monitor, nunca en los dos.
@@ -395,7 +401,17 @@ function pintar(foco) {
 function avisar(t, oferta) { $('mensaje').innerHTML = `<span style="padding-right:${oferta ? 0 : 10}px">${esc(t)}</span>${oferta ?
   `<button data-anular="${oferta}">Anular</button>` : ''}`; $('mensaje').classList.add('ver'); clearTimeout(tAviso);
   tAviso = setTimeout(() => $('mensaje').classList.remove('ver'), oferta ? 7000 : 3600); }
-const pide = { cancelada: 'Confirmar cancelación', no_asistio: 'Confirmar inasistencia' };
+// Cancelar y "no asistió" cierran la cita para siempre (R1): antes se pregunta, con todas sus letras, junto al botón que se tocó.
+const pide = { cancelada: ['¿Canceló la cita?', 'Sí, canceló'], no_asistio: ['¿No asistió?', 'Sí, no asistió'] };
+const pregunta = (t, nota, si, datos) => `<div class="pregunta"><b>${t}</b><span>${nota}</span></div>` +
+  `<button role="menuitem" class="resp si" ${datos}>${si}</button><button role="menuitem" class="resp" data-volver>Volver</button>`;
+function preguntar(b, id, estado) {
+  const c = cita(id), [t, si] = pide[estado], pill = b.closest('#menu-e') && $('es-' + V.menu);
+  const nota = estado !== 'cancelada' ? 'Queda registrado y no se puede deshacer.' : liberaCupo(c, 'cancelada', AHORA) ?
+    'No se puede deshacer. El cupo se ofrecerá a la lista de espera.' : 'No se puede deshacer. Queda menos de 1 hora: el cupo no se ofrece.';
+  abrirMenu(pill || b, pill ? id : 'ok-' + id, `<p>${c.pac}<small>${c.hora}, ${c.esp}</small></p>` +
+    pregunta(t, nota, si, `data-id="${id}" data-estado="${estado}" data-ok`));
+}
 async function cambiar(id, nuevo) {
   const c = cita(id), varios = camino(c.estado, nuevo).length > 1;
   const r = await enviar(`citas/${id}/${varios ? 'avance' : 'estado'}`, { estado: nuevo, quien: V.quien }); if (!r) return;
@@ -444,16 +460,19 @@ function hallazgos(t) {
   const n = llano(t.trim()).replace(/^PAC-?/, ''); if (!n) return $('hallazgos').innerHTML = '';
   const docs = PROFESIONALES.filter(p => /^\d+$/.test(n) ? num(p.id) === n : llano(p.id).startsWith(n) || n.length > 2 &&
     llano(p.esp).startsWith(n)).slice(0, 6);
-  const l = E.citas.filter(c => num(c.pac).includes(n) && !cupoDe(c.id)).sort((a, b) => num(b.pac).startsWith(n) - num(a.pac).startsWith(n) ||
-    momento(a) - momento(b)).slice(0, 6);
-  // Quien espera y no tiene cita también se encuentra: lleva a su ficha.
-  const esperan = [...new Set(E.espera.map(p => p.pac))].filter(p => num(p).includes(n) && !l.some(c => c.pac === p)).slice(0, 6);
+  // Cada paciente con lo suyo: su ficha, sus citas y con quién se atiende. Primero quien calza desde el inicio del código.
+  const pacs = [...new Set([...E.citas.filter(c => !cupoDe(c.id)).map(c => c.pac), ...E.espera.map(p => p.pac)])].filter(p => num(p).includes(n))
+    .sort((a, b) => num(b).startsWith(n) - num(a).startsWith(n) || a.localeCompare(b)).slice(0, 4);
+  // Sus citas: primero las que vienen, después la más reciente.
+  const citasDe = p => { const l = E.citas.filter(c => c.pac === p && !cupoDe(c.id)).sort((a, b) => momento(a) - momento(b)),
+    vienen = l.filter(c => pendiente(c) || c.estado === 'llego'); return [...vienen, ...l.filter(c => !vienen.includes(c)).reverse()].slice(0, 3); };
+  const espera = p => E.espera.filter(x => x.pac === p).map(x => x.esp);
   $('hallazgos').innerHTML = `<div class="hallazgos">${docs.map(p =>
-    `<button data-doc="${p.id}"><b>${p.id}</b><span>${p.esp}, box ${p.box}, ${CENTROS[p.centro]}</span></button>`).join('')}${l.map(c =>
-    `<div><button data-hallar="${c.id}"><b>${c.pac}</b><span>${cuando(c)}, ${c.esp}</span></button>${c.fecha === HOY && pendiente(c) ?
-    `<button class="hacer1" data-id="${c.id}" data-estado="llego" aria-label="${c.pac} llegó">Llegó</button>` : ''}</div>`).join('')}` +
-    `${esperan.map(p => `<button data-ficha="${p}"><b>${p}</b><span>En espera de ${E.espera.filter(x => x.pac === p).map(x => x.esp).join(' y ')}</span></button>`).join('')}` +
-    `${docs.length || l.length || esperan.length ? '' : '<p>No hay pacientes ni profesionales con ese dato.</p>'}</div>`;
+    `<button data-doc="${p.id}"><b>${p.id}</b><span>${p.esp}, box ${p.box}, ${CENTROS[p.centro]}</span></button>`).join('')}${pacs.map(p =>
+    `<div class="hp"><button class="hp-p" data-ficha="${p}"><b>${p}</b><span>${espera(p).length ? `Espera ${espera(p).join(' y ')}` : 'Ver ficha'}</span></button>` +
+    `${citasDe(p).map(c => `<button class="hp-c" data-hallar="${c.id}"><time>${cuando(c)}</time><span>${c.esp}, ${c.prof}</span>` +
+    `<em>${ESTADOS[c.estado]}</em></button>`).join('')}</div>`).join('')}` +
+    `${docs.length || pacs.length ? '' : '<p>No hay pacientes ni profesionales con ese dato.</p>'}</div>`;
 }
 function ir() {
   const h = location.hash.slice(1), a = Object.hasOwn(VISTAS, h) ? h : 'inicio', de = V.vista;
@@ -506,23 +525,30 @@ document.addEventListener('click', ev => {
   else if ('cerrar' in d) cerrar();
   else if ('seguir' in d) { V.listo = null; V.cupo = null; pintar('#persona'); }
   else if ('todas' in d) { V.todas = true; pintar(); }
-  else if (d.centro) { Object.assign(V, { centro: d.centro, todas: false, listo: null, asis: 0, prof: '', fbox: '', area: '' });
+  else if (d.centro) { // Cada centro tiene su equipo: al cambiar de centro, registra una de sus secretarias.
+    if (EQUIPO.find(p => p.id === V.quien)?.centro !== d.centro) { const l = EQUIPO.filter(p => p.centro === d.centro);
+      V.quien = localStorage.quien = (l.find(p => turno(p)[1]) || l[0]).id; }
+    Object.assign(V, { centro: d.centro, todas: false, listo: null, asis: 0, prof: '', fbox: '', fesp: '', area: '' });
     pintar('#ce-' + d.centro); }
   else if (d.box) abrir(d.box);
   else if (d.cupoVer) { V.cupo = +d.cupoVer; V.nueva = null; if (V.vista === 'cupos') { V.listo = null; pintar('#cu' + V.cupo); } else location.hash = 'cupos'; }
   else if (d.estado) {
-    // R1 no permite volver atrás: lo que cierra una cita se confirma antes.
-    if (pide[d.estado] && !('ok' in d)) { const z = b.querySelector('span') || b, t = z.textContent; b.dataset.ok = '';
-      z.textContent = pide[d.estado]; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; z.textContent = t; } }, 4000); }
+    if (pide[d.estado] && !('ok' in d)) preguntar(b, +d.id, d.estado);
     else { cerrarMenu(); cambiar(+d.id, d.estado); }
   }
+  else if ('volver' in d) cerrarMenu(true);
+  // 5. Terminada la jornada, se puede volver a empezar: también se pregunta antes.
+  else if ('reinicio' in d) abrirMenu(b, 'reinicio', pregunta('¿Volver a las 12:00?',
+    'Se cargan de nuevo los datos del paquete y se borra lo registrado en esta demo.', 'Sí, reiniciar', 'data-reinicio-ok'));
+  else if ('reinicioOk' in d) { cerrarMenu(); enviar('reinicio', {}).then(r => { if (!r) return;
+    Object.assign(V, { listo: null, cupo: null, asis: 0, sel: null }); pintar(); avisar('Jornada reiniciada: 16-12, 12:00'); }); }
   else if (d.resp) responder(+d.cupo, d.resp);
   else if (d.doc) verDoc(d.doc);
   else if (d.hallar) { const c = cita(+d.hallar); Object.assign(V, { dia: c.fecha, centro: c.centro });
     if (!['hoy', 'panel', 'citas', 'pacientes'].includes(V.vista)) { V.vista = 'hoy'; history.pushState(null, '', '#hoy'); } abrir(c.box, c.id); }
   else if ('equipo' in d) { burbuja(!V.equipo); abrirEquipo(!V.equipo); }
   else if (d.quien) { const p = EQUIPO.find(p => p.id === d.quien), otra = p.id !== V.quien; if (otra) toque(true); Object.assign(V, { equipo: false, quien: p.id });
-    localStorage.quien = p.id; if (otra) { Object.assign(V, { centro: p.centro, prof: '', fbox: '', area: '', asis: 0, listo: null, cupo: null });
+    localStorage.quien = p.id; if (otra) { Object.assign(V, { centro: p.centro, prof: '', fbox: '', fesp: '', area: '', asis: 0, listo: null, cupo: null });
       } pintar('#yo');
     if (otra) avisar(`Ahora registra ${p.id}, ${CENTROS[p.centro]}`); }
   else if (d.cdia) { cerrarCal(); verDia(d.cdia); $('cdia-' + d.cdia).focus({ preventScroll: true }); }

@@ -30,7 +30,7 @@ function moverIsla(e, abre) {
   }
 }
 const cerrarIslas = menos => qq('.isla.estira').forEach(e => e !== menos && moverIsla(e, false));
-const AL_ELEGIR = { fcita: k => V.fcita = k, fprof: k => { V.prof = k; cuadrarFiltros('fprof'); }, fbox: k => { V.fbox = k; cuadrarFiltros('fbox'); }, farea: k => V.area = k, fprog: k => { V.fprog = k; V.av = null; } };
+const AL_ELEGIR = { fcita: k => V.fcita = k, fesp: k => V.fesp = k, fprof: k => { V.prof = k; cuadrarFiltros('fprof'); }, fbox: k => { V.fbox = k; cuadrarFiltros('fbox'); }, farea: k => V.area = k, fprog: k => { V.fprog = k; V.av = null; } };
 /** Aplica el filtro y redibuja solo la lista, que entra fila por fila. */
 function aplicarFiltro(g, k) {
   AL_ELEGIR[g](k); V.todas = false;

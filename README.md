@@ -6,6 +6,8 @@ Herramienta para que la secretaria de un centro médico vea la agenda, registre 
 
 Está pensada para el computador de recepción, de escritorio o portátil. En el celular funciona, pero no es su uso principal.
 
+Cumple todo lo pedido: las cinco historias de usuario, las reglas R1 a R7, los criterios CA1 a CA5 y los cuatro «suma si» (panel de la jefa, recordatorios por riesgo, códigos de la Norma N°231 y URL desplegada). Lo que se agregó fuera del enunciado está marcado como extra.
+
 ## Cómo ejecutar
 
 Requiere Node 20 o superior. Se recomienda 22 o más: ahí SQLite se instala ya compilado.
@@ -17,7 +19,7 @@ npm test           # pruebas automáticas
 npm run reiniciar  # borra la base y vuelve a los datos iniciales
 ```
 
-La hora parte detenida en la fecha de referencia, 16-12-2026 a las 12:00, la que indica el paquete. Junto a la hora, arriba, **Avanzar** la hace correr (1 minuto cada 5 segundos) y **+30 min** salta media hora; las dos llegan hasta las 17:00, cuando termina la jornada. Para volver a las 12:00, `npm run reiniciar`; la demo pública vuelve sola. Solo cambia la hora: no inventa llegadas.
+La hora parte detenida en la fecha de referencia, 16-12-2026 a las 12:00, la que indica el paquete. Junto a la hora, arriba, **Avanzar** la hace correr (1 minuto cada 5 segundos) y **+30 min** salta media hora; las dos llegan hasta las 17:00, cuando termina la jornada. A esa hora aparece **Reiniciar**, que vuelve a las 12:00 con los datos del paquete; también sirve `npm run reiniciar`, y la demo pública vuelve sola. Solo cambia la hora: no inventa llegadas.
 
 La demo pública es compartida: lo que hace una persona lo ven las demás. Tras 30 minutos sin uso vuelve a los datos del paquete. En un computador propio eso está apagado y nada se borra solo.
 
@@ -66,6 +68,7 @@ La pantalla usa el mismo `reglas.ts` que el servidor para explicar, pero quien d
 | `GET /api/comparacion?periodo=semana&centro=C1` | Un período frente al anterior: `hoy`, `tres`, `semana`, `mes` o `ano` |
 | `GET /api/ofertas` | Historial, más la oferta que espera respuesta en cada cupo (`Por responder`) |
 | `GET /api/resumen?centro=C1` | Indicadores de la jefa, de un centro o de todos |
+| `POST /api/reinicio` | Terminada la jornada, vuelve a las 12:00 con los datos del paquete |
 | `POST /api/reloj` | Hace avanzar, detiene (`corre`) o adelanta 30 minutos (`adelanta`) la hora de la demo, hasta las 17:00 |
 | `GET /api/cambios` | Aviso en vivo para que todas las pantallas vean lo mismo |
 
@@ -98,7 +101,7 @@ La pantalla usa el mismo `reglas.ts` que el servidor para explicar, pero quien d
 - **Jefatura compara por día, 3 días, semana, mes y año** con un período anterior del mismo largo, cortado en el mismo día y hora. En los gráficos, el día o mes en curso va punteado: un día a medias no es una mejora.
 - **Una diferencia se llama mejor o peor solo si es más que azar:** el doble de la raíz de los casos sumados y al menos 10 %. Si no, dice «Parecido». En Hoy y 3 días hay pocos casos, así que solo se informa el valor anterior. El mapa de calor usa siempre 3 meses y nombra un momento solo si supera 3 desviaciones.
 - **El informe en PDF** es una hoja A4 por período que guarda el propio navegador, sin librerías. No incluye códigos de pacientes.
-- **Jefatura no muestra nada que no esté en los datos.** El paquete no trae la agenda de días anteriores, así que por ahora muestra solo hoy. La comparación con días, semanas o meses anteriores aparece sola cuando haya citas de más de un día. La asistencia de los últimos 6 meses sí viene: se usa para R7, en la ficha y en las faltas por mes.
+- **Jefatura no muestra nada que no esté en los datos.** El paquete no trae la agenda de días anteriores, así que por ahora muestra solo hoy: los períodos de 3 días, semana, mes y año están a la vista, pero apagados, y se activan solos cuando haya citas de días anteriores. La asistencia de los últimos 6 meses sí viene: se usa para R7, en la ficha y en las faltas por mes.
 - **Horas perdidas** suma inasistencias, cancelaciones con menos de 60 minutos y cupos que nadie tomó, sobre lo agendado hasta ese momento. Un cupo recuperado cuenta una sola vez. La marca de 20 % y la de 6 semanas salen del enunciado.
 - **El asistente ordena las tareas, nunca a las personas.** `src/asistente.ts` estima los minutos de consulta que salva cada gestión: duración × probabilidad de que cambie algo × urgencia del plazo. A quién le toca un cupo lo fija R3. Las probabilidades son supuestos declarados en el archivo, por ajustar con datos reales. Desde 30 minutos de atraso propone registrar la inasistencia; bajo el límite de R2 deja de pedir confirmaciones.
 - **El asistente aplica reglas, no IA generativa.** El orden de la lista tiene que ser exacto y explicable.
@@ -120,7 +123,7 @@ Inicio de sesión real, envío de llamadas o mensajes y conexión con la ficha c
 - **El estado se calcula una vez por cada cambio** y se reutiliza, así que pedirlo muchas veces no frena al resto. El contenedor corre sin permisos de administrador y con la imagen base fija.
 - **Límite conocido:** no hay inicio de sesión, así que el nombre de quien registra no está verificado. Cualquiera puede cambiar la demo compartida. Con pacientes reales sería lo primero por agregar.
 
-Está en `src/seguridad.ts`, con sus pruebas en `test/seguridad.test.ts`. La revisión la hicieron cinco agentes atacando por frentes distintos, con tres verificadores independientes por hallazgo. Lo confirmado está corregido, con pruebas en `test/endurecimiento.test.ts` y `test/servidor.test.ts`.
+Está en `src/seguridad.ts`, con sus pruebas en `test/seguridad.test.ts`. La auditoría se hizo con agentes de IA: cinco atacaron la aplicación por frentes distintos y tres verificadores independientes revisaron cada uno de los 31 hallazgos; después, seis agentes atacaron la versión corregida y otros tres hicieron la revisión final. Todo lo confirmado está corregido, con pruebas en `test/endurecimiento.test.ts` y `test/servidor.test.ts`, y no quedan fallas críticas, altas ni medias conocidas.
 
 ## Cómo se prueban las reglas
 
@@ -178,7 +181,7 @@ También descarté una idea mía: que la jefatura pudiera saltarse la lista. Rom
 
 ### Qué fallas aparecieron
 
-Las primeras pruebas pasaban y aun así había errores. La revisión encontró, entre otros:
+Las primeras pruebas pasaban y aun así había errores. Todos los que siguen están corregidos, y cada uno quedó con su prueba. La revisión encontró, entre otros:
 
 - Dos inasistencias el mismo día contaban como una (R7).
 - Una oferta se podía reemplazar en la base sin dejar rastro (R5).

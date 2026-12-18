@@ -32,7 +32,7 @@ function verDoc(id) {
 }
 function filasCitas() {
   const l = E.citas.filter(c => c.fecha === V.dia && c.centro === V.centro && !(cupoDe(c.id) || {}).tomado && (!V.prof || c.prof === V.prof) &&
-    (!V.fbox || String(c.box) === V.fbox) &&
+    (!V.fbox || String(c.box) === V.fbox) && (!V.fesp || c.esp === V.fesp) &&
     FCITAS[V.fcita][1](c)).sort((a, b) => momento(a) - momento(b) || a.box - b.box), n = V.todas ? l.length : 12;
   // Hoy se parte desde la hora actual: lo que ya pasó queda a un clic.
   const viva = l.findIndex(c => pendiente(c) || c.estado === 'llego' || libre(c)), ini = V.todas || V.dia !== HOY || V.fcita !== 'todas' ? 0 :
@@ -42,7 +42,7 @@ function filasCitas() {
     `<button class="lk" id="ct-${c.id}" data-abrir="${c.id}">${lib ? 'Por ofrecer' : c.pac}</button>${lib ? '' : marcaRiesgo(c)}</td><td><em class="espe" style="--e:${tonoDe(c.esp)}">${c.esp}</em>` +
     `<span>${c.prof}</span></td><td>${c.box}</td><td>${c.dur} min</td><td>${selectorEstado(c)}</td>` +
       `<td>${lib ? `<button class="hacer1 fuerte" data-cupo-ver="${cupoDe(c.id).id}">Ofrecer</button>` : ''}</td></tr>`; };
-  if (!l.length) { const otras = V.fcita !== 'todas' || V.prof || V.fbox;
+  if (!l.length) { const otras = V.fcita !== 'todas' || V.prof || V.fbox || V.fesp;
     return diaDoc() + `<div class="sin">` +
       `<p>${otras ? 'No hay citas con ese filtro.' : `No hay citas para el ${diaDe(V.dia).l.toLowerCase()}.`}</p>${!otras &&
     V.dia >= HOY && !cerrado(V.dia) ? '<button class="lk fch" data-nueva>Agendar la primera</button>' : ''}</div>`; }
@@ -55,6 +55,7 @@ function filasCitas() {
 }
 // Box y profesional son preguntas distintas, así que cada uno tiene su filtro.
 const islaBox = () => isla('fbox', [['', 'Todos los boxes'], ...boxesCentro().map(b => [String(b), `Box ${b}`, `Box ${b}`, turnosBox(b)[0]?.esp])], V.fbox || '', 'Box');
+const islaEsp = () => filtro('fesp', [['', 'Todas las especialidades'], ...especialidades().map(e => [e, e])], V.fesp || '', 'Especialidad');
 const islaProf = () => isla('fprof', [['', 'Todos los profesionales'], ...PROFESIONALES.filter(p => p.centro === V.centro)
   .map(p => [p.id, `${p.id}, ${p.esp}`, p.id, p.esp])], V.prof, 'Profesional');
 /** Si el box y el profesional elegidos no coinciden ese día, manda el último que se tocó. */
@@ -66,7 +67,7 @@ function cuadrarFiltros(ultimo) {
 function vCitas() {
   return `<main class="pagina">${cabecera()}` +
     `<div class="herr">${segDias('cdia', V.dia)}${menuCal()}${filtro('fcita', Object.entries(FCITAS).map(([k, [t]]) => [k, t]), V.fcita,
-    'Estado de la cita')}${islaBox()}${islaProf()}${botonNueva()}</div><section class="f tb" id="z-citas">${filasCitas()}</section></main>`;
+    'Estado de la cita')}${islaEsp()}${islaBox()}${islaProf()}${botonNueva()}</div><section class="f tb" id="z-citas">${filasCitas()}</section></main>`;
 }
 
 // Lista de espera: el orden es el de la regla R3 y no se puede mover a mano.

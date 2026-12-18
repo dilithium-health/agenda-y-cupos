@@ -20,7 +20,7 @@ const CuerpoIngreso = z.object({ pac: codigo, especialidad: z.string().min(1).ma
   centro: z.string().min(1).max(20), quien });
 const num = (t: string) => z.coerce.number().int().positive().parse(t);
 
-export function crearApi(db: DB) {
+export function crearApi(db: DB, extra: { reiniciar?: () => void } = {}) {
   // Cada cambio avisa a todas las pantallas abiertas, para que dos secretarias vean lo mismo.
   const oyentes = new Set<() => void>(), servicio = new Servicio(db, () => oyentes.forEach(f => f()));
   const api = new Hono().basePath('/api');
@@ -86,6 +86,11 @@ export function crearApi(db: DB) {
       servicio.reloj(b.corre);
     }
     return c.json({ ahora: servicio.ahora() }); });
+  // Terminada la jornada ya no queda nada por hacer: se puede volver a empezar, con los datos del paquete.
+  api.post('/reinicio', c => { const ahora = servicio.ahora();
+    if (!extra.reiniciar) throw new NoExiste('Aquí no se puede reiniciar');
+    if (ahora < finDelDia(ahora)) throw new ReglaRota('Se puede reiniciar cuando termina la jornada, a las 17:00');
+    extra.reiniciar(); oyentes.forEach(f => f()); return c.json({ ahora: servicio.ahora() }, 201); });
   // Solo un GET abre el canal: HEAD terminaría sin cerrarlo nunca.
   api.get('/cambios', c => c.req.method !== 'GET' ? c.body(null, 204) : streamSSE(c, async s => {
     let avisar = () => {}; const f = () => avisar(); oyentes.add(f); s.onAbort(() => { oyentes.delete(f); avisar(); });

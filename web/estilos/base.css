@@ -107,6 +107,5 @@ th { text-align: left; padding: 12px 14px 12px 0; white-space: nowrap; font-weig
 
 body { font-size: 13px; letter-spacing: -.005em; }
 
-[data-ok] { background: var(--c-alerta) !important; color: #FFFFFF !important; box-shadow: none !important; }
 
 button.cif:focus-visible { outline-offset: -3px; border-radius: 20px; }

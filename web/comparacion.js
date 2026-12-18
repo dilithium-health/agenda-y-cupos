@@ -54,9 +54,12 @@ function cambio(a, p, sube, casos = [a, p], clara = importa(...casos)) {
 }
 const cambioT = (f, g, sube) => cambio(T(f(I().total)), T(f(I().previo)), sube, [g(I().total), g(I().previo)]);
 const esteP = () => ({ hoy: 'Hoy', tres: 'Últimos 3 días', semana: 'Esta semana', mes: 'Este mes', ano: 'Este año' })[V.per];
-const filtroJ = extra => `<div class="herr pers ${conPasado() || extra ? '' : 'solo'}">${!conPasado() ? '' :
+// Los períodos se ven siempre. Sin días anteriores registrados, solo Hoy tiene datos: los demás quedan apagados, sin inventar nada.
+const SIN_PASADO = 'Se activa cuando haya días anteriores registrados. El paquete trae la agenda desde el 16-12.';
+const filtroJ = extra => `<div class="herr pers">` +
   `<div class="seg ch" role="group" aria-label="Período">${Object.entries(PERIODO).map(([k, t]) =>
-  `<button id="pe-${k}" data-per="${k}" aria-pressed="${k === V.per}">${t}</button>`).join('')}</div>`}${V.vista === 'informe' ? '' : extra ||
+  `<button id="pe-${k}" data-per="${k}" aria-pressed="${k === V.per}" ${k === 'hoy' || conPasado() ? '' : `disabled title="${SIN_PASADO}"`}>${t}</button>`).join('')}</div>` +
+  `${V.vista === 'informe' ? '' : extra ||
   ''}${I()?.ejemplo ? '<span class="ejem">Historial de ejemplo, no son datos reales</span>' : ''}${V.vista === 'informe' ? extra || '' :
   `<button class="inf-b" id="informe" data-ir="informe">${ic(DIB.registro, 15)}Informe</button>`}</div>`;
 

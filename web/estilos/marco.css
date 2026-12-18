@@ -176,9 +176,15 @@
   padding: 6px;
   box-shadow: 0 24px 60px -16px rgba(52, 16, 66, .45), 0 0 0 1px rgba(52, 16, 66, .06);
 }
-.hallazgos > div { display: flex; align-items: center; gap: 4px; }
-.hallazgos .hacer1 { flex: none; width: auto; min-height: 30px; padding: 0 14px; border-radius: 99px; background: var(--sua); }
-.hallazgos button:not(.hacer1) { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 11px 12px; border-radius: 11px; }
+/* Cada paciente con lo suyo: su ficha arriba y, debajo, sus citas con hora, especialidad, profesional y estado. */
+.hallazgos .hp + .hp, .hallazgos > button + .hp { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--linea); }
+.hallazgos { min-width: 360px; }
+.hallazgos button.hp-c { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 12px; padding: 7px 12px 7px 22px; font-size: 12px; }
+.hallazgos .hp-c time { color: var(--tinta); font-weight: 460; white-space: nowrap; }
+.hallazgos .hp-c span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+@media (max-width: 640px) { .hallazgos { min-width: 0; } }
+.hallazgos .hp-c em { font-style: normal; color: var(--tinta2); }
+.hallazgos button { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 11px 12px; border-radius: 11px; }
 .hallazgos button:hover, .hallazgos button:focus-visible { background: var(--c-papel); }
 .hallazgos b { font-weight: 520; }
 .hallazgos span { color: var(--tinta2); }

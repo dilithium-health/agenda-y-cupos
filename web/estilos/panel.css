@@ -711,3 +711,26 @@ body:not(.raton) .esfera:focus-visible::after {
 .monitor .alertas ul + .rotulo { margin-top: 8px; }
 .monitor .alertas.activas::after { content: ''; flex: none; height: 26px; }
 /* Terminada la jornada, la hora ya no avanza. */
+
+/* Boxes del Panel: un mapa. Cada casilla es un box, siempre en su lugar: el número y una sola palabra. */
+.mapa-b { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(44px, 1fr); gap: 8px; flex: 1; min-height: 0; margin-top: 12px; }
+.mapa-b li { display: grid; }
+.mapa-b button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; padding: 0 13px; border-radius: 15px;
+  background: linear-gradient(160deg, #FFFFFF, rgba(255, 255, 255, .55)); box-shadow: inset 0 0 0 1px rgba(52, 16, 66, .07), 0 6px 16px -12px rgba(52, 16, 66, .28);
+  transition: transform .35s var(--suave), box-shadow .35s; white-space: nowrap; }
+.mapa-b button:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px rgba(103, 30, 117, .2), 0 10px 22px -12px rgba(52, 16, 66, .38); }
+.mapa-b button:focus-visible { outline-offset: 2px; }
+.mapa-b b { font: 460 11px/1 var(--sans); letter-spacing: .01em; color: var(--tinta2); font-variant-numeric: tabular-nums; }
+.mapa-b span { font: 500 12px/1 var(--sans); letter-spacing: -.005em; color: var(--azul); font-variant-numeric: tabular-nums; }
+/* Con alguien en el box: verde suave y un punto que respira. */
+.mapa-b .ve { background: linear-gradient(160deg, rgba(47, 177, 131, .13), rgba(47, 177, 131, .04)); box-shadow: inset 0 0 0 1px rgba(47, 177, 131, .32); }
+.mapa-b .ve span { color: var(--verde); font-weight: 540; }
+.mapa-b .ve span::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--c-presente);
+  vertical-align: 1px; animation: respira 3.8s ease-in-out infinite; }
+/* Alguien atrasado. */
+.mapa-b .am { background: linear-gradient(160deg, rgba(239, 162, 27, .14), rgba(239, 162, 27, .04)); box-shadow: inset 0 0 0 1px rgba(239, 162, 27, .38); }
+.mapa-b .am span { color: var(--c-atraso); font-weight: 540; }
+/* Terminó por hoy: se apaga. */
+.mapa-b .fin { background: none; box-shadow: inset 0 0 0 1px rgba(52, 16, 66, .06); }
+.mapa-b .fin b { color: var(--c-texto-suave); opacity: .7; }
+.mapa-b .fin span { color: var(--c-texto-suave); font-weight: 400; }

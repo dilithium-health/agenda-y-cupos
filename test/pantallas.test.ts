@@ -46,12 +46,16 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
   });
   it('cancelar y no asistió piden confirmación: el primer clic no cambia nada', async () => {
     const { e, ids } = dia(), p = await abrirPantalla(e, 'citas');
-    for (const [id, estado, texto] of [[ids.lejos, 'cancelada', 'Confirmar cancelación'],
-      [ids.tarde, 'no_asistio', 'Confirmar inasistencia']] as const) {
+    for (const [id, estado, texto] of [[ids.lejos, 'cancelada', '¿Canceló la cita?'],
+      [ids.tarde, 'no_asistio', '¿No asistió?']] as const) {
       const antes = e.servicio.cita(id).estado; await p.pulsar(b => b.dataset.menuE === String(id));
-        const b = await p.pulsar(b => b.dataset.estado === estado && b.dataset.id === String(id));
-      expect(b.textContent).toBe(texto); expect(e.servicio.cita(id).estado).toBe(antes); p.evaluar('cerrarMenu()');
+        await p.pulsar(b => b.dataset.estado === estado && b.dataset.id === String(id));
+      expect(p.html()).toContain(texto); expect(e.servicio.cita(id).estado).toBe(antes);
+      await p.pulsar(b => 'volver' in b.dataset); expect(p.html()).not.toContain(texto); expect(e.servicio.cita(id).estado).toBe(antes);
     }
+    // Al responder que sí, recién ahí se registra.
+    await p.pulsar(b => b.dataset.menuE === String(ids.tarde)); await p.pulsar(b => b.dataset.estado === 'no_asistio' && b.dataset.id === String(ids.tarde));
+    await p.pulsar(b => 'ok' in b.dataset); expect(e.servicio.cita(ids.tarde).estado).toBe('no_asistio');
   });
   it('en la lista hay un solo control de estado por cita, y solo los cupos libres llevan otro botón', async () => {
     const { e, ids } = dia(), p = await abrirPantalla(e, 'citas'), tabla = p.html().split('<tbody>')[1]!.split('</tbody>')[0]!;
@@ -79,7 +83,7 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
   it('con 30 minutos o más de atraso propone la inasistencia, y pide confirmarla', async () => {
     const { e, ids } = dia(), p = await abrirPantalla(e); p.evaluar(`V.asis = sugerencias().findIndex(s => s.b === 'No asistió'); pintar()`);
       expect(p.texto()).toContain('PAC-040 no llegó. Registra su inasistencia.');
-    expect((await p.pulsar(b => b.id === 'paso')).textContent).toBe('Confirmar inasistencia');
+    await p.pulsar(b => b.id === 'paso'); expect(p.html()).toContain('¿No asistió?');
       expect(e.servicio.cita(ids.muyTarde).estado).toBe('confirmada');
   });
   it('agendar a mano: elige hora, agenda, y no deja usar el horario de un cupo libre', async () => {
@@ -97,14 +101,15 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     expect(p.mensaje()).toContain('ahora corresponde llamar a PAC-014'); expect(p.texto()).toContain('Llamar a PAC-014');
   });
   it('cada box dice su área, y el filtro por área deja solo los suyos', async () => {
-    const p = await abrirPantalla(dia().e); expect(p.texto()).toMatch(/Box 1 Cardiología/); expect(p.texto()).toMatch(/Box 2 Dermatología/);
+    const p = await abrirPantalla(dia().e); expect(p.html()).toMatch(/aria-label="Box 1, Cardiología/);
+    expect(p.html()).toMatch(/aria-label="Box 2, Dermatología/);
     p.evaluar(`V.area = 'Dermatología'`); await p.ir('hoy'); expect(p.botones().filter(b => b.dataset.box).map(b => b.dataset.box)).toEqual(['2']);
   });
   it('dos profesionales en un mismo box: es una sola tarjeta, y cada cita dice de quién es', async () => {
     const e = escenario(); e.db.exec("INSERT INTO profesionales VALUES ('P5','Pediatría',1,'C1')"); e.cita('PAC-001', '10:00', 'llego');
       e.cita('PAC-002', '15:00', 'confirmada', { prof: 'P5', esp: 'Pediatría' });
-    const p = await abrirPantalla(e); expect(p.texto().match(/Box 1 /g)).toHaveLength(1);
-      expect(p.texto()).toMatch(/Box 1 Cardiología PAC-001, en consulta/);
+    const p = await abrirPantalla(e); expect(p.html().match(/id="b-1"/g)).toHaveLength(1);
+      expect(p.html()).toMatch(/aria-label="Box 1, Cardiología, PAC-001, en consulta"/);
     await p.ir('hoy'); expect(p.botones().filter(b => b.dataset.box === '1')).toHaveLength(1);
       expect(p.texto()).toMatch(/Box 1 Cardiología, P1 En consulta PAC-001 .* Desde las 15:00: P5, Pediatría/);
         expect(p.html().match(/class="otros"/g)).toHaveLength(1);
@@ -224,8 +229,8 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
   it('Jefatura no compara si no hay días anteriores, y vuelve a hacerlo cuando los hay', async () => {
     const e = escenario(); e.cita('PAC-001', '09:00', 'no_asistio'); e.cita('PAC-002', '09:30', 'atendida');
     for (const v of ['jefa', 'jhoras', 'jcupos', 'jasis', 'jespera', 'jesp', 'informe']) { const p = await abrirPantalla(e, v);
-      expect(p.texto()).not.toMatch(/ejemplo|semana pasada|Parecido|período anterior|Sin comparación/i); expect(p.botones().some(b => b.dataset.per)).toBe(false); }
-    e.cita('PAC-003', '09:00', 'atendida', { fecha: '2026-12-15' }); expect((await abrirPantalla(e, 'jefa')).botones().filter(b => b.dataset.per)).toHaveLength(5);
+      expect(p.texto()).not.toMatch(/ejemplo|semana pasada|Parecido|período anterior|Sin comparación/i); expect(p.botones().filter(b => b.dataset.per && !b.apagado).map(b => b.dataset.per)).toEqual(['hoy']); }
+    e.cita('PAC-003', '09:00', 'atendida', { fecha: '2026-12-15' }); expect((await abrirPantalla(e, 'jefa')).botones().filter(b => b.dataset.per && !b.apagado)).toHaveLength(5);
   });
   it('con muchos profesionales el filtro es una lista, y elegir uno deja solo sus citas', async () => {
     const e = escenario(); for (let i = 1; i <= 8; i++) e.db.prepare("INSERT INTO profesionales VALUES (?, 'Cardiología', ?, 'C1')").run(`Q${i}`, 10 + i);

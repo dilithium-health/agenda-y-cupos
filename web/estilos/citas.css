@@ -203,7 +203,13 @@
 #menu-e .nodo { box-shadow: none; }
 #menu-e .e-confirmada .nodo, #menu-e .e-llego .nodo, #menu-e .e-agendada .nodo { background: none; }
 #menu-e hr { height: 1px; margin: 5px 12px; border: 0; background: rgba(60, 60, 67, .12); }
-#menu-e [data-ok] { color: #A23A44; font-weight: 560; }
+/* Pregunta antes de lo que no se deshace: el texto y dos respuestas claras. */
+#menu-e .pregunta { display: grid; gap: 3px; padding: 2px 12px 12px; }
+#menu-e .pregunta b { font-size: 14px; font-weight: 590; letter-spacing: -.012em; }
+#menu-e .pregunta span { font-size: 12px; line-height: 1.45; color: var(--tinta2); }
+#menu-e button.resp { display: flex; justify-content: center; margin-top: 4px; font-weight: 520; }
+#menu-e button.resp.si, #menu-e button.resp.si:is(:hover, :focus-visible):not([aria-disabled]) { background: var(--c-alerta); color: #FFFFFF; }
+#menu-e button.resp.si:is(:hover, :focus-visible):not([aria-disabled]) { filter: brightness(1.08); }
 @keyframes despliega { from { opacity: 0; transform: scale(.94); } }
 @media (max-width: 640px) {
   #menu-e { width: min(300px, calc(100vw - 20px)); }
@@ -249,3 +255,7 @@
 #z-citas .espe { font-style: normal; color: color-mix(in srgb, rgb(var(--e)) 58%, #3A3344); }
 #z-citas .espe::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 9px; border-radius: 50%; background: rgb(var(--e) / .85); vertical-align: 1px; }
 #z-citas .mas.antes { margin-block: -4px 4px; }
+
+/* Los filtros de Citas se separan de las fechas: son dos cosas distintas. */
+.herr [data-isla="fcita"] { margin-left: 18px; }
+@media (max-width: 640px) { .herr [data-isla="fcita"] { margin-left: 0; } }
