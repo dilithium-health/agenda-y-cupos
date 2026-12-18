@@ -16,6 +16,7 @@ Requiere Node 20 o superior. Se recomienda 22 o más: ahí SQLite se instala ya 
 npm install
 npm start          # http://localhost:4340
 npm test           # pruebas automáticas
+npm run formato    # deja el código con el formato del proyecto
 npm run reiniciar  # borra la base y vuelve a los datos iniciales
 ```
 

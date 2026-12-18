@@ -69,14 +69,12 @@ export async function abrirPantalla(e: ReturnType<typeof escenario>, vista = 'pa
   const porId = (id: string) => ids.get(id) ?? (app.innerHTML.includes(`id="${id}"`) ? elemento({ id }) : null);
   const escuchar = (t: string, f: (ev: unknown) => void) => void (oyentes[t] ??= []).push(f);
   const pedir = (ruta: string, o: { method?: string; body?: string } = {}) => {
-    const p = e
-      .pedir(o.method ?? 'GET', ruta.replace('/api', ''), o.body ? JSON.parse(o.body) : undefined)
-      .then(r => ({
-        ok: r.status < 400,
-        status: r.status,
-        json: async () => r.json,
-        text: async () => JSON.stringify(r.json),
-      }));
+    const p = e.pedir(o.method ?? 'GET', ruta.replace('/api', ''), o.body ? JSON.parse(o.body) : undefined).then(r => ({
+      ok: r.status < 400,
+      status: r.status,
+      json: async () => r.json,
+      text: async () => JSON.stringify(r.json),
+    }));
     pendientes.add(p);
     return p;
   };

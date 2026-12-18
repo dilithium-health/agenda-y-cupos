@@ -455,10 +455,10 @@ export class Servicio {
   /** Registra la respuesta de quien corresponde llamar. Si la lista cambió mientras tanto, se rechaza. */
   ofrecer(idCupo: number, pac: string, resp: Respuesta, quien: string) {
     return this.hacer(() => {
-      const k = this.cupo(idCupo),
+      const cupo = this.cupo(idCupo),
         ahora = this.ahora();
-      if (k.tomado) throw new ReglaRota(`Este cupo ya lo tomó ${k.tomado}`);
-      if (momento(k) <= ahora) throw new ReglaRota('Este cupo ya venció');
+      if (cupo.tomado) throw new ReglaRota(`Este cupo ya lo tomó ${cupo.tomado}`);
+      if (momento(cupo) <= ahora) throw new ReglaRota('Este cupo ya venció');
       const primero = this.candidatos(idCupo).aptos[0] as (Persona & { id: number }) | undefined;
       if (!primero) throw new ReglaRota('Nadie de la lista puede tomar este cupo');
       if (primero.pac !== pac) throw new ReglaRota(`La lista cambió: ahora corresponde llamar a ${primero.pac}`);
@@ -469,22 +469,32 @@ export class Servicio {
       );
       let cita: number | null = null;
       if (resp === 'Aceptó') {
-        if (boxOcupado({ ...k, id: -1 }, this.citas())) throw new ReglaRota('El box ya está ocupado a esa hora');
+        if (boxOcupado({ ...cupo, id: -1 }, this.citas())) throw new ReglaRota('El box ya está ocupado a esa hora');
         cita = Number(
           this.db
             .prepare(Servicio.NUEVA_CITA)
-            .run(`OFERTA-${oferta}`, k.fecha, k.hora, momento(k), k.dur, k.prof, k.esp, k.box, k.centro, pac)
-            .lastInsertRowid,
+            .run(
+              `OFERTA-${oferta}`,
+              cupo.fecha,
+              cupo.hora,
+              momento(cupo),
+              cupo.dur,
+              cupo.prof,
+              cupo.esp,
+              cupo.box,
+              cupo.centro,
+              pac,
+            ).lastInsertRowid,
         );
         this.db.prepare('UPDATE cupos SET tomado_por = ? WHERE id = ?').run(cita, idCupo);
         this.db
           .prepare('UPDATE espera SET activa = 0, tenia_hora = ? WHERE id = ?')
-          .run(this.citaPendiente(pac, k.esp, k.centro, cita) ? 1 : 0, primero.id);
+          .run(this.citaPendiente(pac, cupo.esp, cupo.centro, cita) ? 1 : 0, primero.id);
       }
       this.anotar(
         0,
-        resp === 'Aceptó' ? `${pac} tomó el cupo de las ${k.hora}` : `${pac}: ${resp.toLowerCase()}`,
-        k,
+        resp === 'Aceptó' ? `${pac} tomó el cupo de las ${cupo.hora}` : `${pac}: ${resp.toLowerCase()}`,
+        cupo,
         quien,
       );
       return { oferta, cita, siguiente: cita ? null : (this.candidatos(idCupo).aptos[0]?.pac ?? null) };
@@ -494,48 +504,48 @@ export class Servicio {
   /** Corrige un error sin borrar: la oferta queda en el registro, marcada como anulada y por quién. */
   anular(idOferta: number, quien: string) {
     return this.hacer(() => {
-      const o = this.db.prepare('SELECT * FROM ofertas WHERE id = ?').get(idOferta) as
+      const oferta = this.db.prepare('SELECT * FROM ofertas WHERE id = ?').get(idOferta) as
         { cupo: number; pac: string; espera: number; resp: Respuesta } | undefined;
-      if (!o) throw new NoExiste('Esa oferta no existe');
+      if (!oferta) throw new NoExiste('Esa oferta no existe');
       if (this.db.prepare('SELECT 1 FROM anulaciones WHERE oferta = ?').get(idOferta))
         throw new ReglaRota('Esa oferta ya estaba anulada');
-      const k = this.cupo(o.cupo);
-      if (momento(k) <= this.ahora()) throw new ReglaRota('La hora del cupo ya pasó');
-      if (o.resp !== 'Aceptó' && k.tomado) throw new ReglaRota(`El cupo ya lo tomó ${k.tomado}`);
-      if (o.resp === 'Aceptó') {
+      const cupo = this.cupo(oferta.cupo);
+      if (momento(cupo) <= this.ahora()) throw new ReglaRota('La hora del cupo ya pasó');
+      if (oferta.resp !== 'Aceptó' && cupo.tomado) throw new ReglaRota(`El cupo ya lo tomó ${cupo.tomado}`);
+      if (oferta.resp === 'Aceptó') {
         const c = this.db
           .prepare(
             'SELECT c.id, c.estado, c.fecha, c.hora, c.box FROM cupos k JOIN citas c ON c.id = k.tomado_por WHERE k.id = ?',
           )
-          .get(o.cupo) as { id: number; estado: Estado; fecha: string; hora: string; box: number } | undefined;
-        if (!c || c.estado !== 'agendada' || c.fecha !== k.fecha || c.hora !== k.hora || c.box !== k.box)
+          .get(oferta.cupo) as { id: number; estado: Estado; fecha: string; hora: string; box: number } | undefined;
+        if (!c || c.estado !== 'agendada' || c.fecha !== cupo.fecha || c.hora !== cupo.hora || c.box !== cupo.box)
           throw new ReglaRota('La cita ya avanzó: cancélala en vez de anular la oferta');
-        this.db.prepare('UPDATE cupos SET tomado_por = NULL WHERE id = ?').run(o.cupo);
+        this.db.prepare('UPDATE cupos SET tomado_por = NULL WHERE id = ?').run(oferta.cupo);
         this.db.prepare('UPDATE citas SET anulada = 1 WHERE id = ?').run(c.id);
-        this.volverALista(o.espera);
+        this.volverALista(oferta.espera);
         // Si además había salido antes por una cita mal registrada, vuelve a su lugar original y no al de su segundo ingreso.
         for (const { id } of this.db.prepare('SELECT id FROM espera WHERE salio_por = ?').all(c.id) as { id: number }[])
           this.volverALista(id);
       }
       this.db.prepare('INSERT INTO anulaciones VALUES (?, ?, ?)').run(idOferta, this.ahora(), quien);
-      this.anotar(1, `Se anuló "${o.resp.toLowerCase()}" de ${o.pac}`, k, quien);
+      this.anotar(1, `Se anuló "${oferta.resp.toLowerCase()}" de ${oferta.pac}`, cupo, quien);
     });
   }
 
   /** Lo que debe cumplir todo horario elegido a mano, sea para mover o para agendar. */
-  private exigirLibre(n: Cita, reservados: Cupo[] = this.cupos()) {
+  private exigirLibre(nueva: Cita, reservados: Cupo[] = this.cupos()) {
     const ahora = this.ahora(),
       citas = this.citas();
-    if (Number.isNaN(dia(n.fecha)) || momento(n) <= ahora) throw new ReglaRota('Ese horario ya pasó');
-    if (muyLejos(n.fecha, ahora)) throw new ReglaRota('Solo se agenda hasta un año adelante');
-    const fuera = fueraDeHorario(n);
+    if (Number.isNaN(dia(nueva.fecha)) || momento(nueva) <= ahora) throw new ReglaRota('Ese horario ya pasó');
+    if (muyLejos(nueva.fecha, ahora)) throw new ReglaRota('Solo se agenda hasta un año adelante');
+    const fuera = fueraDeHorario(nueva);
     if (fuera) throw new ReglaRota(fuera);
-    if (boxOcupado(n, citas)) throw new ReglaRota('El box ya está ocupado a esa hora');
-    if (profOcupado(n, citas)) throw new ReglaRota('El profesional tiene otra cita a esa hora');
-    if (cupoEnOferta(n, reservados, ahora))
+    if (boxOcupado(nueva, citas)) throw new ReglaRota('El box ya está ocupado a esa hora');
+    if (profOcupado(nueva, citas)) throw new ReglaRota('El profesional tiene otra cita a esa hora');
+    if (cupoEnOferta(nueva, reservados, ahora))
       throw new ReglaRota('Ese horario es un cupo liberado: se ofrece a la lista de espera');
-    if (citas.some(o => o.id !== n.id && o.pac === n.pac && ocupa(o) && seCruzan(o, n)))
-      throw new ReglaRota(`${n.pac} tiene otra cita a esa hora`);
+    if (citas.some(o => o.id !== nueva.id && o.pac === nueva.pac && ocupa(o) && seCruzan(o, nueva)))
+      throw new ReglaRota(`${nueva.pac} tiene otra cita a esa hora`);
   }
   /** Un centro atiende una especialidad si tiene quien la atienda o si ya hay personas esperándola ahí. */
   private atiende(esp: string, centro: string) {
@@ -554,22 +564,22 @@ export class Servicio {
   mover(id: number, hora: string, prof: string, quien: string, fecha?: string) {
     return this.hacer(() => {
       const c = this.cita(id),
-        p = this.profesional(prof);
-      if (!p || p.esp !== c.esp || p.centro !== c.centro)
+        profesional = this.profesional(prof);
+      if (!profesional || profesional.esp !== c.esp || profesional.centro !== c.centro)
         throw new ReglaRota('Debe ser la misma especialidad y el mismo centro');
       if (c.estado !== 'agendada' && c.estado !== 'confirmada') throw new ReglaRota('Solo se mueven citas pendientes');
-      const n = { ...c, fecha: fecha ?? c.fecha, hora, prof, box: p.box };
-      this.exigirLibre(n);
+      const nueva = { ...c, fecha: fecha ?? c.fecha, hora, prof, box: profesional.box };
+      this.exigirLibre(nueva);
       this.db
         .prepare('UPDATE citas SET fecha = ?, hora = ?, inicio = ?, prof = ?, box = ? WHERE id = ?')
-        .run(n.fecha, hora, momento(n), prof, p.box, id);
-      this.sacarDeEspera(id, n); // Si había vuelto a la lista mientras su hora estaba atrasada, ahora tiene hora otra vez.
+        .run(nueva.fecha, hora, momento(nueva), prof, profesional.box, id);
+      this.sacarDeEspera(id, nueva); // Si había vuelto a la lista mientras su hora estaba atrasada, ahora tiene hora otra vez.
       this.anotar(
         0,
         `${c.pac} cambió de las ${c.hora} a las ${hora}${
-          n.fecha === c.fecha ? '' : ` del ${n.fecha.slice(8)}-${n.fecha.slice(5, 7)}`
+          nueva.fecha === c.fecha ? '' : ` del ${nueva.fecha.slice(8)}-${nueva.fecha.slice(5, 7)}`
         }`,
-        n,
+        nueva,
         quien,
       );
       return this.cita(id);
@@ -616,42 +626,66 @@ export class Servicio {
     this.db.prepare('UPDATE espera SET activa = 1 WHERE id = ?').run(fila);
   }
   /** Extra, fuera del enunciado: anota a quien pide hora hoy. Ingresa con la fecha del día, así que por R3 queda detrás de quienes ya tenían su prioridad. */
-  esperar(d: Omit<Persona, 'desde'>, quien: string) {
+  esperar(persona: Omit<Persona, 'desde'>, quien: string) {
     return this.hacer(() => {
-      if (!this.atiende(d.esp, d.centro)) throw new ReglaRota('Ese centro no atiende esa especialidad');
+      if (!this.atiende(persona.esp, persona.centro)) throw new ReglaRota('Ese centro no atiende esa especialidad');
       const mismo = (x: { pac: string; esp: string; centro: string }) =>
-        x.pac === d.pac && x.esp === d.esp && x.centro === d.centro;
-      if (this.espera().some(mismo)) throw new ReglaRota(`${d.pac} ya espera esa especialidad`);
-      if (this.citaPendiente(d.pac, d.esp, d.centro)) throw new ReglaRota(`${d.pac} ya tiene cita de ${d.esp}`);
+        x.pac === persona.pac && x.esp === persona.esp && x.centro === persona.centro;
+      if (this.espera().some(mismo)) throw new ReglaRota(`${persona.pac} ya espera esa especialidad`);
+      if (this.citaPendiente(persona.pac, persona.esp, persona.centro))
+        throw new ReglaRota(`${persona.pac} ya tiene cita de ${persona.esp}`);
       const id = Number(
         this.db
           .prepare('INSERT INTO espera (pac, esp, prio, desde, centro) VALUES (?, ?, ?, ?, ?)')
-          .run(d.pac, d.esp, d.prio, aFecha(this.ahora()), d.centro).lastInsertRowid,
+          .run(persona.pac, persona.esp, persona.prio, aFecha(this.ahora()), persona.centro).lastInsertRowid,
       );
-      this.anotar(0, `${d.pac} entró a la lista de espera, prioridad ${d.prio.toLowerCase()}`, d, quien);
+      this.anotar(
+        0,
+        `${persona.pac} entró a la lista de espera, prioridad ${persona.prio.toLowerCase()}`,
+        persona,
+        quien,
+      );
       return this.espera().find(p => p.id === id)!;
     });
   }
   /** Extra, fuera del enunciado: crea una cita a mano. Parte agendada, como cualquier otra.
    * Puede ocupar un cupo liberado solo si ya no queda nadie en la lista a quien ofrecerlo; en ese caso, el cupo se da por recuperado. */
-  agendar(d: { pac: string; fecha: string; hora: string; dur: number; prof: string }, quien: string) {
+  agendar(pedido: { pac: string; fecha: string; hora: string; dur: number; prof: string }, quien: string) {
     return this.hacer(() => {
-      const p = this.profesional(d.prof);
-      if (!p) throw new NoExiste('Ese profesional no existe');
-      const n: Cita = { id: -1, ...d, esp: p.esp, box: p.box, centro: p.centro, estado: 'agendada' };
+      const profesional = this.profesional(pedido.prof);
+      if (!profesional) throw new NoExiste('Ese profesional no existe');
+      const nueva: Cita = {
+        id: -1,
+        ...pedido,
+        esp: profesional.esp,
+        box: profesional.box,
+        centro: profesional.centro,
+        estado: 'agendada',
+      };
       const cupos = this.cupos();
-      this.exigirLibre(n, cuposConLista(cupos, this.espera(), this.citas(), this.ofertas()));
-      const agotados = cupos.filter(k => cupoEnOferta(n, [k], this.ahora()));
+      this.exigirLibre(nueva, cuposConLista(cupos, this.espera(), this.citas(), this.ofertas()));
+      const agotados = cupos.filter(agotado => cupoEnOferta(nueva, [agotado], this.ahora()));
       const sig = (this.db.prepare('SELECT COALESCE(MAX(id), 0) + 1 AS n FROM citas').get() as { n: number }).n;
       const id = Number(
         this.db
           .prepare(Servicio.NUEVA_CITA)
-          .run(`MANUAL-${sig}`, n.fecha, n.hora, momento(n), n.dur, n.prof, n.esp, n.box, n.centro, n.pac)
-          .lastInsertRowid,
+          .run(
+            `MANUAL-${sig}`,
+            nueva.fecha,
+            nueva.hora,
+            momento(nueva),
+            nueva.dur,
+            nueva.prof,
+            nueva.esp,
+            nueva.box,
+            nueva.centro,
+            nueva.pac,
+          ).lastInsertRowid,
       );
-      this.sacarDeEspera(id, n);
-      for (const k of agotados) this.db.prepare('UPDATE cupos SET tomado_por = ? WHERE id = ?').run(id, k.id);
-      this.anotar(0, `${n.pac} quedó con cita a las ${n.hora}`, n, quien);
+      this.sacarDeEspera(id, nueva);
+      for (const agotado of agotados)
+        this.db.prepare('UPDATE cupos SET tomado_por = ? WHERE id = ?').run(id, agotado.id);
+      this.anotar(0, `${nueva.pac} quedó con cita a las ${nueva.hora}`, nueva, quien);
       return this.cita(id);
     });
   }

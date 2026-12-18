@@ -1,0 +1,18 @@
+# En cada cambio: tipos, formato y las pruebas. Si algo falla, queda marcado en el repositorio.
+name: Pruebas
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx prettier --check src web test
+      - run: npm test

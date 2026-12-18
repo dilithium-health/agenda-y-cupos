@@ -630,68 +630,84 @@ const franjaBox = l =>
       `<p class="van">${l.filter(c => c.estado === 'atendida').length} de ${plural(l.filter(c => c.estado !== 'cancelada').length, 'atendida', 'atendidas')}</p>`
     : '';
 // Hoja lateral: el día de un box. Las acciones aparecen al elegir una cita.
+/** Una cita abierta en la hoja del box: su ficha y los cambios de estado que R1 permite. */
+function detalleDeCita(c, enRiesgo) {
+  const ficha =
+    `<button class="lk fch" data-ficha="${c.pac}">Ver ficha de ${c.pac}</button>` +
+    (tipoDe(c) ? `<p>${tipoDe(c)}</p>` : '');
+  const pasos = acciones(c);
+  if (!pasos.length) return ficha + '<p>Esta cita está cerrada y no admite cambios.</p>';
+  const historial = enRiesgo
+    ? `<p>Faltó ${faltas(c.pac)} veces en los últimos 90 días. Está ${ESTADOS[c.estado].toLowerCase()}.</p>`
+    : '';
+  const botones =
+    pasos.map((e, i) => tecla(ACCION[e][1], ACCION[e][0], `data-estado="${e}" data-id="${c.id}"`, !i)).join('') +
+    (pendiente(c) ? tecla('M', 'Mover', `data-mueve="${c.id}"`) : '');
+  const sinCupo =
+    pendiente(c) && !liberaCupo(c, 'cancelada', AHORA)
+      ? '<p>Queda menos de 1 hora: si se cancela, el cupo no se ofrece.</p>'
+      : '';
+  return `${ficha}${historial}<div class="botones">${botones}</div>${sinCupo}`;
+}
+/** Lo que se despliega bajo la fila elegida: mover la cita, ofrecer el cupo libre o el detalle de la cita. */
+function filaAbierta(c, esCupoLibre, enRiesgo) {
+  if (V.mueve?.id === c.id && pendiente(c)) return vMover(c);
+  if (esCupoLibre)
+    return `<div class="botones"><button class="boton si" data-cupo-ver="${cupoDe(c.id).id}">Ofrecer este cupo</button></div>`;
+  return detalleDeCita(c, enRiesgo);
+}
+/** Una fila de la hoja del box. Antes de ella puede ir la marca de «Ahora» o el nombre del profesional que empieza. */
+function filaDeBox(c, i, lista, variosTurnos) {
+  const abierta = c.id === V.sel;
+  const esCupoLibre = libre(c);
+  const [clase, texto] = estadoBox(c);
+  const enRiesgo = riesgo(c) && pendiente(c);
+  const yaPaso = momento(c) <= AHORA;
+  const anterior = lista[i - 1];
+  const empiezaLoQueViene = V.dia === HOY && !yaPaso && (!i || momento(anterior) <= AHORA);
+  const cambiaDeProfesional = variosTurnos && (!i || anterior.prof !== c.prof);
+  const cerrada = ['atendida', 'cancelada', 'no_asistio'].includes(c.estado) && !esCupoLibre;
+  return (
+    (empiezaLoQueViene
+      ? `<li class="ahora-l" aria-label="Ahora"><time data-reloj>${reloj()}</time><i></i><span>Ahora</span></li>`
+      : '') +
+    (cambiaDeProfesional ? `<li class="turno-b"><b>${c.prof}</b>${c.esp}</li>` : '') +
+    `<li class="e-${clase} ${yaPaso ? 'ya' : ''} ${abierta ? 'abierta' : ''}">` +
+    `<button class="linea ${cerrada ? 'fue' : ''}" id="f${c.id}" data-cita="${c.id}" aria-expanded="${abierta}">` +
+    `<time>${c.hora}</time>${nodo(clase)}` +
+    `<b>${esCupoLibre ? 'Cupo libre' : c.pac}${enRiesgo && !esCupoLibre ? '<small>Riesgo de inasistencia</small>' : ''}</b>` +
+    `<span>${texto}</span></button>` +
+    (abierta ? `<div class="que">${filaAbierta(c, esCupoLibre, enRiesgo)}</div>` : '') +
+    '</li>'
+  );
+}
 function vHoja() {
   if (V.det) return vDetalle();
   if (V.nueva) return vNueva();
   if (V.resumen) return vResumen();
   if (!V.box) return '';
-  const l = deBox(V.box),
-    turnos = turnosBox(V.box),
-    varios = turnos.length > 1;
+  const lista = deBox(V.box);
+  const turnos = turnosBox(V.box);
+  const variosTurnos = turnos.length > 1;
+  const areas = [...new Set(turnos.map(t => t.esp))];
+  const quienAtiende = variosTurnos
+    ? `${areas.join(' y ')}, ${turnos.length} profesionales`
+    : turnos.map(t => `${t.esp}, ${t.prof}`);
+  const dia = diaDe(V.dia).c === 'Hoy' ? 'hoy' : diaDe(V.dia).c;
+  const filas =
+    lista.map((c, i) => filaDeBox(c, i, lista, variosTurnos)).join('') || '<li class="vacio">Sin citas este día.</li>';
+  const agendar =
+    V.dia >= HOY && !cerrado(V.dia)
+      ? areas
+          .map(e => `<li class="mas1"><button class="lk fch" data-nueva="${e}">Agendar en ${e}</button></li>`)
+          .join('')
+      : '';
   return (
-    `<div class="velo" data-cerrar></div><section class="hoja dia-b" role="dialog" aria-modal="true" aria-labelledby="t-hoja"><header><div>` +
-    `<h2 id="t-hoja" tabindex="-1">Box ${V.box}</h2><p>${varios ? `${[...new Set(turnos.map(t => t.esp))].join(' y ')}, ${turnos.length} profesionales` : turnos.map(t => `${t.esp}, ${t.prof}`)}, ` +
-    `${diaDe(V.dia).c === 'Hoy' ? 'hoy' : diaDe(V.dia).c}</p></div>` +
-    `<button class="cerrar" data-cerrar aria-label="Cerrar">${icono('M5 5l10 10M15 5L5 15', 20, 20, 1.8)}</button></header>${franjaBox(l)}` +
-    `<ul>${
-      l
-        .map((c, i) => {
-          const ab = c.id === V.sel,
-            lib = libre(c),
-            [ek, et] = estadoBox(c),
-            r = riesgo(c) && pendiente(c),
-            a = lib ? [] : acciones(c);
-          const ya = momento(c) <= AHORA,
-            corte = V.dia === HOY && !ya && (!i || momento(l[i - 1]) <= AHORA);
-          return (
-            `${corte ? `<li class="ahora-l" aria-label="Ahora"><time data-reloj>${reloj()}</time><i></i><span>Ahora</span></li>` : ''}` +
-            `${varios && (!i || l[i - 1].prof !== c.prof) ? `<li class="turno-b"><b>${c.prof}</b>${c.esp}</li>` : ''}` +
-            `<li class="e-${ek} ${ya ? 'ya' : ''} ${ab ? 'abierta' : ''}">` +
-            `<button class="linea ${
-              ['atendida', 'cancelada', 'no_asistio'].includes(c.estado) && !lib ? 'fue' : ''
-            }" id="f${c.id}" data-cita="${c.id}" aria-expanded="${ab}"><time>${c.hora}</time>${nodo(ek)}` +
-            `<b>${lib ? 'Cupo libre' : c.pac}${r && !lib ? '<small>Riesgo de inasistencia</small>' : ''}</b><span>${et}</span></button>` +
-            (ab && V.mueve?.id === c.id && pendiente(c)
-              ? `<div class="que">${vMover(c)}</div>`
-              : ab
-                ? `<div class="que">${lib ? '' : `<button class="lk fch" data-ficha="${c.pac}">Ver ficha de ${c.pac}</button>${tipoDe(c) ? `<p>${tipoDe(c)}</p>` : ''}`}${
-                    lib
-                      ? `<div class="botones"><button class="boton si" data-cupo-ver="${cupoDe(c.id).id}">Ofrecer este cupo</button></div>`
-                      : a.length
-                        ? `${r ? `<p>Faltó ${faltas(c.pac)} veces en los últimos 90 días. Está ${ESTADOS[c.estado].toLowerCase()}.</p>` : ''}` +
-                          `<div class="botones">${a
-                            .map((e, i) =>
-                              tecla(ACCION[e][1], ACCION[e][0], `data-estado="${e}" data-id="${c.id}"`, !i),
-                            )
-                            .join('')}${pendiente(c) ? tecla('M', 'Mover', `data-mueve="${c.id}"`) : ''}</div>${
-                            pendiente(c) && !liberaCupo(c, 'cancelada', AHORA)
-                              ? '<p>Queda menos de 1 hora: si se cancela, el cupo no se ofrece.</p>'
-                              : ''
-                          }`
-                        : '<p>Esta cita está cerrada y no admite cambios.</p>'
-                  }</div>`
-                : '') +
-            '</li>'
-          );
-        })
-        .join('') || '<li class="vacio">Sin citas este día.</li>'
-    }${
-      V.dia >= HOY && !cerrado(V.dia)
-        ? [...new Set(turnos.map(t => t.esp))]
-            .map(e => `<li class="mas1"><button class="lk fch" data-nueva="${e}">Agendar en ${e}</button></li>`)
-            .join('')
-        : ''
-    }</ul></section>`
+    `<div class="velo" data-cerrar></div>` +
+    `<section class="hoja dia-b" role="dialog" aria-modal="true" aria-labelledby="t-hoja"><header><div>` +
+    `<h2 id="t-hoja" tabindex="-1">Box ${V.box}</h2><p>${quienAtiende}, ${dia}</p></div>` +
+    `<button class="cerrar" data-cerrar aria-label="Cerrar">${icono('M5 5l10 10M15 5L5 15', 20, 20, 1.8)}</button></header>` +
+    `${franjaBox(lista)}<ul>${filas}${agendar}</ul></section>`
   );
 }
 
@@ -733,84 +749,111 @@ const tabla = (l, curso = []) =>
     : '<p class="vacio" style="padding:10px 0">Aún no hay ofertas. Aparecen al registrar una respuesta en Ofrecer, y no se pueden borrar.</p>';
 const desplegar = (id, t, h) =>
   `<details id="de-${id}" ${V.abre[id] ? 'open' : ''}><summary>${t}</summary>${h}</details>`;
-function vCupos() {
-  const l = E.cupos
-      .filter(k => k.centro === V.centro && !k.tomado && !vencido(k))
-      .sort((a, b) => momento(a) - momento(b)),
-    k = l.find(k => k.id === V.cupo) || l[0],
-    reg = E.ofertas.filter(o => cupoId(o.cupo).centro === V.centro),
-    curso = E.enCurso.filter(o => cupoId(o.cupo).centro === V.centro);
-  const pie = reg.length ? desplegar('reg', `Registro de ofertas (${reg.length})`, tabla(reg, curso)) : '',
-    ok = V.listo && cita(V.listo);
-  if (ok)
-    return (
-      `<main class="pagina foco">${cabecera()}<section class="llamada"><p class="ctx ve">Cupo recuperado</p>` +
-      `<h2 id="persona" tabindex="-1">${ok.pac}</h2><p class="porque">Quedó en la agenda: ${cuando(ok)}, ${ok.esp}, box ${ok.box}.</p>` +
-      `<div class="botones"><button class="boton si" ${l.length ? 'data-seguir' : 'data-ir="panel"'}>${
-        l.length ? 'Ir al siguiente cupo' : 'Volver al panel'
-      }</button></div></section>${pie}</main>`
-    );
-  if (!k)
-    return (
-      `<main class="pagina foco">${cabecera()}<section class="llamada"><h2 style="font-size:34px">No hay cupos por ofrecer</h2>` +
-      `<p class="porque">Cuando alguien cancele con 1 hora o más de anticipación, verás aquí a quién llamar.</p></section>${pie}</main>`
-    );
-  const { aptos, fuera } = fila(k),
-    yo = aptos[0],
-    hechas = E.ofertas.filter(o => o.cupo === k.id && !o.anulada);
-  // Cada cupo en su ficha: cuándo es y de qué especialidad. El box se agrega solo si dos serían iguales.
-  // Hasta 6 cupos se ven todos. Si hay más, los 5 más próximos y el resto en una lista; el elegido siempre está a la vista.
-  const igual = x => l.some(y => y !== x && y.esp === x.esp && momento(y) === momento(x)),
-    dia1 = x => (x.fecha === HOY ? 'Hoy' : diaDe(x.fecha).c),
-    cabenK = l.length > 6 ? 5 : l.length,
-    vistos = l.slice(0, cabenK);
-  if (!vistos.includes(k)) vistos[cabenK - 1] = k;
-  if (l.length > cabenK)
-    FILTROS.cupos = {
-      sel: String(k.id),
-      l: l.map(x => [String(x.id), '', `${dia1(x)}, ${x.hora}${igual(x) ? `, box ${x.box}` : ''}`, x.esp]),
-    };
-  const otros =
-    l.length > 1
-      ? `<div class="fichas-k" role="group" aria-label="Cupos por ofrecer">${vistos
-          .map(
-            x =>
-              `<button id="cu${x.id}" data-cupo-ver="${x.id}" aria-pressed="${x === k}" style="--e:${tonoDe(x.esp)}"><span>${dia1(x)}</span>` +
-              `<b>${x.hora}</b><em>${x.esp}${igual(x) ? `, box ${x.box}` : ''}</em></button>`,
-          )
-          .join('')}${
-          l.length > cabenK
-            ? `<button class="mas-k" id="es-f-cupos" data-filtro="cupos" aria-haspopup="menu" aria-expanded="false"><b>${l.length - cabenK} más</b><em>Ver los ${l.length}</em></button>`
-            : ''
-        }</div>`
-      : '';
-  const li = (e, n, t, cl) =>
-    `<li class="${cl}" data-pac="${e.pac}"><i>${n}</i><b>${e.pac}${cl === 'yo' || !cl ? marcaRiesgo(e) : ''}</b><span>${t}</span></li>`;
+/** El cupo ya se llenó: quién lo tomó y qué sigue. */
+function cupoRecuperado(tomada, quedanCupos, registro) {
   return (
-    `<main class="pagina cupos">${cabecera()}${otros}<div class="par2"><section class="llamada">` +
-    `<p class="ctx">${k.esp}, box ${k.box}, ${cuando(k)}</p>` +
-    (yo
-      ? `<h2 id="persona" tabindex="-1"><small>Llamar a</small>${yo.pac}</h2>` +
-        (fono(yo.pac) ? `<p class="fono">${fono(yo.pac)}</p>` : '') +
-        (riesgo(yo)
-          ? `<p class="en-riesgo">Riesgo de inasistencia: faltó ${faltas(yo.pac)} veces en 90 días</p>`
-          : '') +
-        `<p class="porque">${razon(aptos)}</p>` +
-        `<div class="botones">${tecla('A', 'Aceptó', `data-resp="Aceptó" data-cupo="${k.id}"`, 1)}${tecla(
-          'R',
-          'Rechazó',
-          `data-resp="Rechazó" data-cupo="${k.id}"`,
-        )}${tecla('N', 'No contestó', `data-resp="No contestó" data-cupo="${k.id}"`)}</div>`
-      : '<h2 id="persona" tabindex="-1">Sin candidatos</h2><p class="porque">Nadie más de la lista puede tomar este cupo. Puedes dárselo a otra persona.</p>' +
-        `<div class="botones"><button class="boton si" id="dar-cupo" data-nueva="${k.esp}" data-dia="${k.fecha}">Agendar a otra persona</button></div>`) +
-    `<div id="z-tiempo">${tiempoCupo(k)}</div></section>` +
-    `<section class="f lista-e"><header><b>Lista de espera</b><span>${plural(aptos.length, 'disponible', 'disponibles')}</span></header>` +
-    `<ol class="cola2">${aptos
-      .map((e, i) => li(e, i + 1, `<em class="p${e.prio[0]}">${e.prio}</em>${diasEspera(e.desde)} días`, i ? '' : 'yo'))
-      .join('')}${hechas
-      .map(o => li(o, '', o.resp + ', ' + o.fue.replace('Hoy ', ''), 'ya'))
-      .join('')}${fuera.map(e => li(e, '', e.motivo, 'no')).join('')}</ol></section></div>` +
-    `<section class="f reg"><header><b>Registro de ofertas</b></header>${tabla(reg, curso)}</section></main>`
+    `<main class="pagina foco">${cabecera()}<section class="llamada"><p class="ctx ve">Cupo recuperado</p>` +
+    `<h2 id="persona" tabindex="-1">${tomada.pac}</h2>` +
+    `<p class="porque">Quedó en la agenda: ${cuando(tomada)}, ${tomada.esp}, box ${tomada.box}.</p>` +
+    `<div class="botones"><button class="boton si" ${quedanCupos ? 'data-seguir' : 'data-ir="panel"'}>${
+      quedanCupos ? 'Ir al siguiente cupo' : 'Volver al panel'
+    }</button></div></section>${registro}</main>`
+  );
+}
+function sinCuposPorOfrecer(registro) {
+  return (
+    `<main class="pagina foco">${cabecera()}<section class="llamada"><h2 style="font-size:34px">No hay cupos por ofrecer</h2>` +
+    `<p class="porque">Cuando alguien cancele con 1 hora o más de anticipación, verás aquí a quién llamar.</p></section>${registro}</main>`
+  );
+}
+/**
+ * Los cupos por ofrecer, cada uno en su ficha: cuándo es y de qué especialidad. El box se agrega solo si dos serían iguales.
+ * Hasta 6 se ven todos. Si hay más, los 5 más próximos y el resto en una lista; el elegido siempre está a la vista.
+ */
+function fichasDeCupos(cupos, elegido) {
+  const seRepite = x => cupos.some(y => y !== x && y.esp === x.esp && momento(y) === momento(x));
+  const diaDelCupo = x => (x.fecha === HOY ? 'Hoy' : diaDe(x.fecha).c);
+  const conBox = x => (seRepite(x) ? `, box ${x.box}` : '');
+  const caben = cupos.length > 6 ? 5 : cupos.length;
+  const aLaVista = cupos.slice(0, caben);
+  if (!aLaVista.includes(elegido)) aLaVista[caben - 1] = elegido;
+  if (cupos.length > caben)
+    FILTROS.cupos = {
+      sel: String(elegido.id),
+      l: cupos.map(x => [String(x.id), '', `${diaDelCupo(x)}, ${x.hora}${conBox(x)}`, x.esp]),
+    };
+  if (cupos.length <= 1) return '';
+  const ficha = x =>
+    `<button id="cu${x.id}" data-cupo-ver="${x.id}" aria-pressed="${x === elegido}" style="--e:${tonoDe(x.esp)}">` +
+    `<span>${diaDelCupo(x)}</span><b>${x.hora}</b><em>${x.esp}${conBox(x)}</em></button>`;
+  const losDemas =
+    cupos.length > caben
+      ? `<button class="mas-k" id="es-f-cupos" data-filtro="cupos" aria-haspopup="menu" aria-expanded="false">` +
+        `<b>${cupos.length - caben} más</b><em>Ver los ${cupos.length}</em></button>`
+      : '';
+  return `<div class="fichas-k" role="group" aria-label="Cupos por ofrecer">${aLaVista.map(ficha).join('')}${losDemas}</div>`;
+}
+/** A quién llamar por este cupo (R2 y R3), con los tres botones de respuesta. Si no queda nadie, se puede dar a otra persona. */
+function aQuienLlamar(cupo, aptos) {
+  const primero = aptos[0];
+  if (!primero)
+    return (
+      '<h2 id="persona" tabindex="-1">Sin candidatos</h2>' +
+      '<p class="porque">Nadie más de la lista puede tomar este cupo. Puedes dárselo a otra persona.</p>' +
+      `<div class="botones"><button class="boton si" id="dar-cupo" data-nueva="${cupo.esp}" data-dia="${cupo.fecha}">Agendar a otra persona</button></div>`
+    );
+  const respuesta = (letra, texto, principal) =>
+    tecla(letra, texto, `data-resp="${texto}" data-cupo="${cupo.id}"`, principal);
+  return (
+    `<h2 id="persona" tabindex="-1"><small>Llamar a</small>${primero.pac}</h2>` +
+    (fono(primero.pac) ? `<p class="fono">${fono(primero.pac)}</p>` : '') +
+    (riesgo(primero)
+      ? `<p class="en-riesgo">Riesgo de inasistencia: faltó ${faltas(primero.pac)} veces en 90 días</p>`
+      : '') +
+    `<p class="porque">${razon(aptos)}</p>` +
+    `<div class="botones">${respuesta('A', 'Aceptó', 1)}${respuesta('R', 'Rechazó')}${respuesta('N', 'No contestó')}</div>`
+  );
+}
+/** La lista de espera de este cupo: quienes pueden tomarlo en orden, quienes ya respondieron y quienes quedan fuera, con el motivo. */
+function colaDelCupo(cupo, aptos, fuera) {
+  const yaRespondieron = E.ofertas.filter(o => o.cupo === cupo.id && !o.anulada);
+  const persona = (e, lugar, detalle, clase) =>
+    `<li class="${clase}" data-pac="${e.pac}"><i>${lugar}</i>` +
+    `<b>${e.pac}${clase === 'yo' || !clase ? marcaRiesgo(e) : ''}</b><span>${detalle}</span></li>`;
+  return (
+    aptos
+      .map((e, i) =>
+        persona(e, i + 1, `<em class="p${e.prio[0]}">${e.prio}</em>${diasEspera(e.desde)} días`, i ? '' : 'yo'),
+      )
+      .join('') +
+    yaRespondieron.map(o => persona(o, '', o.resp + ', ' + o.fue.replace('Hoy ', ''), 'ya')).join('') +
+    fuera.map(e => persona(e, '', e.motivo, 'no')).join('')
+  );
+}
+function vCupos() {
+  const delCentro = o => cupoId(o.cupo).centro === V.centro;
+  const cupos = E.cupos
+    .filter(k => k.centro === V.centro && !k.tomado && !vencido(k))
+    .sort((a, b) => momento(a) - momento(b));
+  const elegido = cupos.find(k => k.id === V.cupo) || cupos[0];
+  const registradas = E.ofertas.filter(delCentro);
+  const porResponder = E.enCurso.filter(delCentro);
+  const registro = registradas.length
+    ? desplegar('reg', `Registro de ofertas (${registradas.length})`, tabla(registradas, porResponder))
+    : '';
+  const tomada = V.listo && cita(V.listo);
+  if (tomada) return cupoRecuperado(tomada, cupos.length, registro);
+  if (!elegido) return sinCuposPorOfrecer(registro);
+  const { aptos, fuera } = fila(elegido);
+  return (
+    `<main class="pagina cupos">${cabecera()}${fichasDeCupos(cupos, elegido)}<div class="par2"><section class="llamada">` +
+    `<p class="ctx">${elegido.esp}, box ${elegido.box}, ${cuando(elegido)}</p>` +
+    aQuienLlamar(elegido, aptos) +
+    `<div id="z-tiempo">${tiempoCupo(elegido)}</div></section>` +
+    `<section class="f lista-e"><header><b>Lista de espera</b>` +
+    `<span>${plural(aptos.length, 'disponible', 'disponibles')}</span></header>` +
+    `<ol class="cola2">${colaDelCupo(elegido, aptos, fuera)}</ol></section></div>` +
+    `<section class="f reg"><header><b>Registro de ofertas</b></header>${tabla(registradas, porResponder)}</section></main>`
   );
 }
 // Cuánto le queda al cupo: de la liberación a su hora.
