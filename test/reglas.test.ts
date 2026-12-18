@@ -31,9 +31,9 @@ describe('R1: cambios de estado', () => {
     expect(camino('atendida', 'cancelada')).toEqual([]);
   });
   it('avanzar por la API guarda cada paso; la ruta simple sigue siendo estricta', async () => {
-    const e = escenario(),
-      id = e.cita('A', '10:30'),
-      cuerpo = { estado: 'llego', quien: 'S1' };
+    const e = escenario();
+    const id = e.cita('A', '10:30');
+    const cuerpo = { estado: 'llego', quien: 'S1' };
     expect((await e.pedir('POST', `/citas/${id}/estado`, cuerpo)).status).toBe(409);
     expect((await e.pedir('POST', `/citas/${id}/avance`, cuerpo)).json.cita.estado).toBe('llego');
     expect((await e.pedir('POST', `/citas/${id}/avance`, { ...cuerpo, estado: 'confirmada' })).status).toBe(409);
@@ -67,8 +67,8 @@ describe('R2: cuándo se libera un cupo', () => {
     expect(liberaCupo({ fecha: HOY, hora }, 'cancelada', ahora)).toBe(si),
   );
   it('una inasistencia nunca libera', () => {
-    const e = escenario(),
-      id = e.cita('PAC-1', '10:00', 'confirmada');
+    const e = escenario();
+    const id = e.cita('PAC-1', '10:00', 'confirmada');
     expect(e.servicio.cambiarEstado(id, 'no_asistio', 'S1').cupo).toBeNull();
   });
   it('cancelar cerca de medianoche cuenta bien el día siguiente', () =>
@@ -136,8 +136,8 @@ describe('R5: las ofertas no se borran', () => {
   it('anular un rechazo conserva la oferta y devuelve a la persona a su lugar', () => {
     const e = escenario();
     e.listaDelEnunciado();
-    const k = e.cupo(),
-      { oferta } = e.servicio.ofrecer(k, 'PAC-022', 'Rechazó', 'S1');
+    const k = e.cupo();
+    const { oferta } = e.servicio.ofrecer(k, 'PAC-022', 'Rechazó', 'S1');
     e.servicio.anular(oferta, 'S2');
     expect(e.servicio.ofertas()).toMatchObject([
       { pac: 'PAC-022', resp: 'Rechazó', quien: 'S1', anulada: { quien: 'S2' } },
@@ -148,8 +148,8 @@ describe('R5: las ofertas no se borran', () => {
   it('anular una aceptación reabre el cupo, retira la cita y la persona vuelve a la lista', () => {
     const e = escenario();
     e.listaDelEnunciado();
-    const k = e.cupo(),
-      { oferta, cita } = e.servicio.ofrecer(k, 'PAC-022', 'Aceptó', 'S1');
+    const k = e.cupo();
+    const { oferta, cita } = e.servicio.ofrecer(k, 'PAC-022', 'Aceptó', 'S1');
     e.servicio.anular(oferta, 'S1');
     expect(e.servicio.cupo(k).tomado).toBeNull();
     expect(() => e.servicio.cita(cita!)).toThrow('no existe');
@@ -176,8 +176,8 @@ describe('R6: un box, una cita a la vez', () => {
     e.cita('F', '12:30', 'agendada', { centro: 'C2', prof: 'P9' });
   });
   it('tampoco deja mover una cita encima de otra', () => {
-    const e = escenario(),
-      a = e.cita('A', '12:00');
+    const e = escenario();
+    const a = e.cita('A', '12:00');
     e.cita('B', '14:00');
     expect(() => e.servicio.mover(a, '14:00', 'P1', 'S1')).toThrow('ocupado');
     expect(e.servicio.mover(a, '14:00', 'P3', 'S1')).toMatchObject({ hora: '14:00', box: 4 });

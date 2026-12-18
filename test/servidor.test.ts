@@ -11,11 +11,11 @@ import { importar } from '../src/importar';
 
 // El servidor de verdad, lanzado desde otra carpeta, con los topes de la demo pública y escuchando solo en este computador.
 const RAIZ = resolve(import.meta.dirname, '..');
-let proceso: ChildProcess | undefined,
-  puerto = 0;
+let proceso: ChildProcess | undefined;
+let puerto = 0;
 beforeAll(async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'servidor-')),
-    { CABECERA_IP: _, ...env } = process.env;
+  const dir = mkdtempSync(join(tmpdir(), 'servidor-'));
+  const { CABECERA_IP: _, ...env } = process.env;
   proceso = spawn(process.execPath, [join(RAIZ, 'node_modules/tsx/dist/cli.mjs'), join(RAIZ, 'src/server.ts')], {
     cwd: dir,
     env: { ...env, PORT: '0', HOST: '127.0.0.1', BASE: join(dir, 'a.db'), VOLVER_AL_INICIO: '30' },
@@ -117,19 +117,19 @@ describe('El servidor publicado', () => {
 
 describe('Al volver a encenderlo', () => {
   it('con la hora andando y horas apagado, queda detenido a las 17:00', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'servidor-')),
-      ruta = join(dir, 'a.db'),
-      db = abrir(ruta);
+    const dir = mkdtempSync(join(tmpdir(), 'servidor-'));
+    const ruta = join(dir, 'a.db');
+    const db = abrir(ruta);
     importar(db, 'datos/paquete', '2026-12-16 12:00');
     const poner = db.prepare('UPDATE ajustes SET valor = ? WHERE clave = ?');
     poner.run('1', 'corre');
     poner.run(String(Date.now() - 9 * 3600_000), 'real');
     db.close();
-    const { CABECERA_IP: _, ...env } = process.env,
-      p = spawn(process.execPath, [join(RAIZ, 'node_modules/tsx/dist/cli.mjs'), join(RAIZ, 'src/server.ts')], {
-        cwd: dir,
-        env: { ...env, PORT: '0', HOST: '127.0.0.1', BASE: ruta, VOLVER_AL_INICIO: '0' },
-      });
+    const { CABECERA_IP: _, ...env } = process.env;
+    const p = spawn(process.execPath, [join(RAIZ, 'node_modules/tsx/dist/cli.mjs'), join(RAIZ, 'src/server.ts')], {
+      cwd: dir,
+      env: { ...env, PORT: '0', HOST: '127.0.0.1', BASE: ruta, VOLVER_AL_INICIO: '0' },
+    });
     try {
       const n = await new Promise<string>(listo =>
         p.stdout.on('data', d => {

@@ -3,8 +3,8 @@ const NIVEL = { 3: 'Crítico', 2: 'Atención', 1: 'Aviso' };
 const MON = { pestana: 'activas' };
 
 function alertas(centro) {
-  const l = [],
-    lugar = c => `${c.esp}, box ${c.box}`;
+  const l = [];
+  const lugar = c => `${c.esp}, box ${c.box}`;
   for (const k of abiertos(centro)) {
     const m = falta(k);
     l.push({
@@ -70,9 +70,9 @@ const enHm = m => (m < 60 ? `${m} min` : `${(m / 60) | 0} h ${String(m % 60).pad
 const QUE = { cupos: 'Por ofrecer', atrasos: 'No ha llegado', riesgo: 'Podría faltar' };
 function filaAlerta(a) {
   if (a.tipo === 'cupos') {
-    const k = cupoId(+a.id.slice(1)),
-      yo = fila(k).aptos[0],
-      hoy = k.fecha === HOY;
+    const k = cupoId(+a.id.slice(1));
+    const yo = fila(k).aptos[0];
+    const hoy = k.fecha === HOY;
     return fila1(
       a.id,
       a.n,
@@ -103,27 +103,27 @@ function filasFijas() {
 }
 /** Lo de hoy en orden de hora, con lo atrasado arriba; después, los cupos de otros días por fecha. */
 function grupos() {
-  const l = porAtender().filter(a => a.n < 3),
-    deHoy = a => a.tipo !== 'cupos' || cupoId(+a.id.slice(1)).fecha === HOY,
-    cuando1 = a => momento(a.tipo === 'cupos' ? cupoId(+a.id.slice(1)) : cita(a.cita)),
-    hoy = [
-      ...l.filter(deHoy).map(a => [cuando1(a), filaAlerta(a)]),
-      ...porLlegar().map(c => [
-        momento(c),
-        fila1(
-          'c' + c.id,
-          0,
-          c.hora,
-          c.pac,
-          `Box ${c.box}, ${c.esp.toLowerCase()}`,
-          falta(c) ? `en ${enHm(falta(c))}` : 'ahora',
-          `data-abrir="${c.id}"`,
-          c.estado === 'confirmada'
-            ? [`data-id="${c.id}" data-estado="llego"`, 'Llegó']
-            : [`data-id="${c.id}" data-estado="confirmada"`, 'Confirmar'],
-        ),
-      ]),
-    ];
+  const l = porAtender().filter(a => a.n < 3);
+  const deHoy = a => a.tipo !== 'cupos' || cupoId(+a.id.slice(1)).fecha === HOY;
+  const cuando1 = a => momento(a.tipo === 'cupos' ? cupoId(+a.id.slice(1)) : cita(a.cita));
+  const hoy = [
+    ...l.filter(deHoy).map(a => [cuando1(a), filaAlerta(a)]),
+    ...porLlegar().map(c => [
+      momento(c),
+      fila1(
+        'c' + c.id,
+        0,
+        c.hora,
+        c.pac,
+        `Box ${c.box}, ${c.esp.toLowerCase()}`,
+        falta(c) ? `en ${enHm(falta(c))}` : 'ahora',
+        `data-abrir="${c.id}"`,
+        c.estado === 'confirmada'
+          ? [`data-id="${c.id}" data-estado="llego"`, 'Llegó']
+          : [`data-id="${c.id}" data-estado="confirmada"`, 'Confirmar'],
+      ),
+    ]),
+  ];
   return [
     ['Hoy', hoy],
     ['Cupos por ofrecer, próximos días', l.filter(a => !deHoy(a)).map(a => [cuando1(a), filaAlerta(a)])],
@@ -190,8 +190,8 @@ document.addEventListener(
 // Solo se redibuja lo que cambió, sin perder el foco ni el lugar.
 function refrescar() {
   qq('[data-reloj]').forEach(e => (e.textContent = reloj()));
-  const ctl = $('ctl-h'),
-    h = controlesHora();
+  const ctl = $('ctl-h');
+  const h = controlesHora();
   if (ctl && ctl.dataset.h !== h && !ctl.contains(document.activeElement)) {
     ctl.innerHTML = ctl.dataset.h = h;
   }
@@ -204,8 +204,8 @@ function refrescar() {
     }
   }
   if (V.vista === 'cupos') {
-    const k = abiertos(V.centro).sort((a, b) => momento(a) - momento(b)),
-      x = k.find(k => k.id === V.cupo) || k[0];
+    const k = abiertos(V.centro).sort((a, b) => momento(a) - momento(b));
+    const x = k.find(k => k.id === V.cupo) || k[0];
     if ($('z-tiempo')) {
       if (x) $('z-tiempo').innerHTML = tiempoCupo(x);
       else pintar();
@@ -213,9 +213,9 @@ function refrescar() {
   }
   // Boxes: el uso cambia con la hora aunque nadie registre nada.
   if (V.vista === 'hoy' && !V.box) {
-    const z = q('.boxes'),
-      id = document.activeElement?.id,
-      h = boxesDelDia();
+    const z = q('.boxes');
+    const id = document.activeElement?.id;
+    const h = boxesDelDia();
     if (z.dataset.h !== h) {
       z.innerHTML = h;
       z.dataset.h = h;
@@ -223,8 +223,8 @@ function refrescar() {
     }
   }
   if (V.vista === 'recordar' && $('z-prog') && !$('z-prog').contains(document.activeElement)) {
-    const h = filasProg(),
-      z = $('z-prog');
+    const h = filasProg();
+    const z = $('z-prog');
     if (z.dataset.h !== h) {
       z.innerHTML = z.dataset.h = h;
       ponerBarra();
@@ -232,10 +232,10 @@ function refrescar() {
   }
   if (V.resumen) ponerAlDia();
   if (V.vista !== 'panel') return;
-  const y = {},
-    foco = document.activeElement?.id,
-    ul = $('alertas'),
-    abajo = ul.scrollHeight - ul.scrollTop - ul.clientHeight < 30;
+  const y = {};
+  const foco = document.activeElement?.id;
+  const ul = $('alertas');
+  const abajo = ul.scrollHeight - ul.scrollTop - ul.clientHeight < 30;
   qq('[data-al]').forEach(e => (y[e.dataset.al] = [e.getBoundingClientRect().top, e.className]));
   const poner = (id, h) => {
     const e = $(id);
@@ -257,8 +257,8 @@ function refrescar() {
   if (MON.pestana === 'historial' && abajo) ul.scrollTop = ul.scrollHeight;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   qq('[data-al]').forEach(e => {
-    const p = y[e.dataset.al],
-      dy = p ? p[0] - e.getBoundingClientRect().top : 24;
+    const p = y[e.dataset.al];
+    const dy = p ? p[0] - e.getBoundingClientRect().top : 24;
     if (Math.abs(dy) > 1)
       e.animate(
         [

@@ -28,11 +28,11 @@ const cifrasJ = l =>
   `<section class="f cuatro ${l.length === 3 ? 'tres' : ''}">${l
     .map(x => {
       const a = x.ir
-          ? `id="ci-${x.id || x.ir}" data-ir="${x.ir}"`
-          : x.k && x.hay
-            ? `id="de-${x.k}" data-det="${x.k}"`
-            : '',
-        e = a ? 'button' : 'div';
+        ? `id="ci-${x.id || x.ir}" data-ir="${x.ir}"`
+        : x.k && x.hay
+          ? `id="de-${x.k}" data-det="${x.k}"`
+          : '';
+      const e = a ? 'button' : 'div';
       return (
         `<${e} class="cif ${x.mal && x.v ? 'mal' : ''}" ${a}><span>` +
         `<i>${ic(DIB[x.i], 16)}</i>${x.t}${a ? ic('M10 7l5 5-5 5', 14) : ''}</span><strong>` +
@@ -91,15 +91,15 @@ const tablaJ = (t, s, cab, l, nada = 'Aún no hay datos.', txt = []) =>
       : `<p class="nadaj">${nada}</p>`,
   );
 function dona(t, s, l, pie) {
-  const n = l.reduce((a, x) => a + x.n, 0),
-    C = 2 * Math.PI * 52;
+  const n = l.reduce((a, x) => a + x.n, 0);
+  const C = 2 * Math.PI * 52;
   let va = 0;
   const arcos = l
     .filter(x => x.n)
     .map(x => {
-      const largo = (x.n / n) * C,
-        corte = x.n === n ? 0 : 2.5,
-        h = `<circle class="${x.c}" cx="64" cy="64" r="52" stroke-dasharray="${Math.max(1, largo - corte)} ${C}" stroke-dashoffset="${-va}"/>`;
+      const largo = (x.n / n) * C;
+      const corte = x.n === n ? 0 : 2.5;
+      const h = `<circle class="${x.c}" cx="64" cy="64" r="52" stroke-dasharray="${Math.max(1, largo - corte)} ${C}" stroke-dashoffset="${-va}"/>`;
       va += largo;
       return h;
     })
@@ -119,13 +119,13 @@ const ancho = (c, h) => h.replace('class="f cj', `class="f cj ${c}`);
 
 // ── Qué conviene hacer: reglas fijas sobre lo registrado. La jefa decide ──
 function consejos(r) {
-  const l = [],
-    k = r.cupos.abiertos.map(cupoId).sort((a, b) => momento(a) - momento(b))[0],
-    a = r.asistencia,
-    sig = a.sinConfirmar
-      .map(cita)
-      .filter(c => c.fecha > HOY)
-      .sort((x, y) => momento(x) - momento(y))[0];
+  const l = [];
+  const k = r.cupos.abiertos.map(cupoId).sort((a, b) => momento(a) - momento(b))[0];
+  const a = r.asistencia;
+  const sig = a.sinConfirmar
+    .map(cita)
+    .filter(c => c.fecha > HOY)
+    .sort((x, y) => momento(x) - momento(y))[0];
   if (k)
     l.push({
       en: 'jcupos',
@@ -236,9 +236,13 @@ const motivos = x => {
 };
 /** Tiempo perdido hoy, según la hora de la cita. Reemplaza a la curva cuando aún no hay días anteriores. */
 const perdidoPorHora = () => {
-  const r = res(),
-    ids = new Set([...r.horas.noAsistio.ids, ...r.horas.sinAviso.ids, ...r.cupos.perdidos.map(k => cupoId(k).cita)]),
-    hs = [...new Set(E.citas.filter(c => c.fecha === HOY && mio(c)).map(c => c.hora.slice(0, 2)))].sort();
+  const r = res();
+  const ids = new Set([
+    ...r.horas.noAsistio.ids,
+    ...r.horas.sinAviso.ids,
+    ...r.cupos.perdidos.map(k => cupoId(k).cita),
+  ]);
+  const hs = [...new Set(E.citas.filter(c => c.fecha === HOY && mio(c)).map(c => c.hora.slice(0, 2)))].sort();
   return columnas(
     'Tiempo perdido por hora',
     `${unidadLarga()} de consulta, hoy`,
@@ -310,8 +314,8 @@ const ultimasOfertas = () => {
   );
 };
 const vJefa = conI(() => {
-  const r = res(),
-    { total: a, previo: p } = I();
+  const r = res();
+  const { total: a, previo: p } = I();
   return pagina(
     cifrasJ([
       {
@@ -357,8 +361,8 @@ const vJefa = conI(() => {
   );
 });
 const vHoras = conI(() => {
-  const r = res(),
-    { total: a, previo: p, porEsp } = I();
+  const r = res();
+  const { total: a, previo: p, porEsp } = I();
   return pagina(
     cifrasJ([
       { i: 'reloj', mal: 1, t: 'Perdido', v: T(perdidoDe(a)), u: uT(), p: cambioT(perdidoDe, citasPerdidas, -1) },
@@ -402,12 +406,12 @@ const vHoras = conI(() => {
 /** Con menos llamadas, la proporción entre respuestas no dice nada. */
 const MIN_LLAMADAS = 20;
 const vCuposJ = conI(() => {
-  const r = res(),
-    k = r.cupos,
-    q = r.respuestas,
-    { total: a, previo: p } = I(),
-    queda = x => (x.tomado ? `Lo tomó ${x.tomado}` : momento(x) > AHORA ? 'Por ofrecer' : 'Se perdió'),
-    hayRespuestas = q.acepto + q.rechazo + q.noContesto >= MIN_LLAMADAS;
+  const r = res();
+  const k = r.cupos;
+  const q = r.respuestas;
+  const { total: a, previo: p } = I();
+  const queda = x => (x.tomado ? `Lo tomó ${x.tomado}` : momento(x) > AHORA ? 'Por ofrecer' : 'Se perdió');
+  const hayRespuestas = q.acepto + q.rechazo + q.noContesto >= MIN_LLAMADAS;
   return pagina(
     cifrasJ([
       { i: 'cupos', t: 'Liberados', v: a.liberados, p: cambio(a.liberados, p.liberados, 0) },
@@ -481,11 +485,11 @@ const vCuposJ = conI(() => {
   );
 });
 const vAsis = conI(() => {
-  const r = res(),
-    x = r.asistencia,
-    { total: a, previo: p, porEsp } = I(),
-    ries = new Set(x.riesgo),
-    prox = E.citas.filter(c => mio(c) && pendiente(c) && falta(c) > 0);
+  const r = res();
+  const x = r.asistencia;
+  const { total: a, previo: p, porEsp } = I();
+  const ries = new Set(x.riesgo);
+  const prox = E.citas.filter(c => mio(c) && pendiente(c) && falta(c) > 0);
   return pagina(
     cifrasJ([
       {
@@ -529,8 +533,8 @@ const vAsis = conI(() => {
             .sort()
             .slice(0, 7)
             .map(f => {
-              const l = prox.filter(c => c.fecha === f),
-                s = l.filter(c => c.estado === 'agendada').length;
+              const l = prox.filter(c => c.fecha === f);
+              const s = l.filter(c => c.estado === 'agendada').length;
               return [
                 f === HOY ? 'Resto de hoy' : diaDe(f).l.replace(/ de .*/, ''),
                 l.length,
@@ -544,34 +548,34 @@ const vAsis = conI(() => {
   );
 });
 const vEsperaJ = conI(() => {
-  const r = res(),
-    i = I(),
-    l = E.espera.filter(mio),
-    d = l.map(p => diasEspera(p.desde)),
-    tramo = (a, b) => d.filter(n => n >= a && n <= b).length,
-    max = x => Math.max(0, ...l.filter(p => p.esp === x).map(p => diasEspera(p.desde))),
-    pr = Object.fromEntries(r.porPrioridad.map(p => [p.prio, p]));
+  const r = res();
+  const i = I();
+  const l = E.espera.filter(mio);
+  const d = l.map(p => diasEspera(p.desde));
+  const tramo = (a, b) => d.filter(n => n >= a && n <= b).length;
+  const max = x => Math.max(0, ...l.filter(p => p.esp === x).map(p => diasEspera(p.desde)));
+  const pr = Object.fromEntries(r.porPrioridad.map(p => [p.prio, p]));
   const tramos = columnas(
-      'Cuánto llevan esperando',
-      'Personas, según sus semanas de espera',
-      [
-        ['Hasta 2', 0, 14],
-        ['2 a 4', 15, 28],
-        ['4 a 6', 29, 42],
-        ['Más de 6', 43, 1e5],
-      ].map(([t, a, b]) => ({ t, n: tramo(a, b) })),
-      'anchas',
-    ),
-    prioridad = dona(
-      'Por prioridad',
-      'Personas en la lista',
-      [
-        { t: 'Alta', n: pr.Alta.personas, c: 'd1' },
-        { t: 'Media', n: pr.Media.personas, c: 'd2' },
-        { t: 'Baja', n: pr.Baja.personas, c: 'd3' },
-      ],
-      'personas',
-    );
+    'Cuánto llevan esperando',
+    'Personas, según sus semanas de espera',
+    [
+      ['Hasta 2', 0, 14],
+      ['2 a 4', 15, 28],
+      ['4 a 6', 29, 42],
+      ['Más de 6', 43, 1e5],
+    ].map(([t, a, b]) => ({ t, n: tramo(a, b) })),
+    'anchas',
+  );
+  const prioridad = dona(
+    'Por prioridad',
+    'Personas en la lista',
+    [
+      { t: 'Alta', n: pr.Alta.personas, c: 'd1' },
+      { t: 'Media', n: pr.Media.personas, c: 'd2' },
+      { t: 'Baja', n: pr.Baja.personas, c: 'd3' },
+    ],
+    'personas',
+  );
   return pagina(
     cifrasJ([
       {
@@ -627,15 +631,15 @@ const vEsperaJ = conI(() => {
   );
 });
 const vEspJ = conI(() => {
-  const todas = conPerdida(I().porEsp),
-    x = todas.find(e => e.k === V.jesp),
-    filtro = filtroJ(
-      `<div class="seg ch" role="group" aria-label="Especialidad">${['', ...todas.map(e => e.k)]
-        .map(
-          (e, i) => `<button id="je-${i}" data-je="${e}" aria-pressed="${e === (x?.k || '')}">${e || 'Todas'}</button>`,
-        )
-        .join('')}</div>`,
-    );
+  const todas = conPerdida(I().porEsp);
+  const x = todas.find(e => e.k === V.jesp);
+  const filtro = filtroJ(
+    `<div class="seg ch" role="group" aria-label="Especialidad">${['', ...todas.map(e => e.k)]
+      .map(
+        (e, i) => `<button id="je-${i}" data-je="${e}" aria-pressed="${e === (x?.k || '')}">${e || 'Todas'}</button>`,
+      )
+      .join('')}</div>`,
+  );
   if (!x)
     return (
       `<main class="pagina jefat">${cabecera()}${filtro}` +
@@ -714,18 +718,18 @@ const DETALLE = {
   largas: ['Más de 6 semanas', 'Primero quien más espera.'],
 };
 function filasDetalle(k) {
-  const r = res(),
-    nom = x => (V.jc ? '' : `, ${CENTROS[x.centro]}`),
-    fl = (a, b, c, d) => `<li><time>${a}</time><div><b>${b}</b><span>${c}</span></div><em>${d}</em></li>`;
+  const r = res();
+  const nom = x => (V.jc ? '' : `, ${CENTROS[x.centro]}`);
+  const fl = (a, b, c, d) => `<li><time>${a}</time><div><b>${b}</b><span>${c}</span></div><em>${d}</em></li>`;
   if (k === 'esperando' || k === 'largas')
     return E.espera
       .filter(p => mio(p) && (k === 'esperando' || diasEspera(p.desde) > 42))
       .sort(k === 'largas' ? (a, b) => a.desde.localeCompare(b.desde) : ordenEspera)
       .map(p => fl(dias(diasEspera(p.desde)), p.pac, p.esp + nom(p), p.prio));
-  const deCupo = ['recuperados', 'abiertos', 'sinTomar'].includes(k),
-    l = deCupo
-      ? (k === 'sinTomar' ? r.cupos.perdidos : r.cupos[k]).map(cupoId)
-      : (r.horas[k]?.ids || r.asistencia[k]).map(cita);
+  const deCupo = ['recuperados', 'abiertos', 'sinTomar'].includes(k);
+  const l = deCupo
+    ? (k === 'sinTomar' ? r.cupos.perdidos : r.cupos[k]).map(cupoId)
+    : (r.horas[k]?.ids || r.asistencia[k]).map(cita);
   return l
     .sort((a, b) => momento(a) - momento(b))
     .map(x =>
@@ -738,8 +742,8 @@ function filasDetalle(k) {
     );
 }
 const vDetalle = () => {
-  const [t, s] = DETALLE[V.det],
-    l = filasDetalle(V.det);
+  const [t, s] = DETALLE[V.det];
+  const l = filasDetalle(V.det);
   return (
     `<div class="velo" data-cerrar></div><section class="hoja detj" role="dialog" aria-modal="true" aria-labelledby="t-hoja"><header><div>` +
     `<h2 id="t-hoja" tabindex="-1">${t}</h2><p>${s}</p></div>` +

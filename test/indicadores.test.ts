@@ -12,8 +12,8 @@ describe('Indicadores de la jefa', () => {
     });
   });
   it('separa las horas perdidas por causa y las compara con lo agendado hasta ahora', () => {
-    const e = escenario(),
-      no = e.cita('A', '08:30', 'no_asistio', { dur: 60 });
+    const e = escenario();
+    const no = e.cita('A', '08:30', 'no_asistio', { dur: 60 });
     e.cita('B', '09:30', 'atendida');
     e.cita('C', '15:00', 'confirmada');
     const tarde = e.cita('D', '10:45');

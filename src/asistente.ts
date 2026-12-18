@@ -61,10 +61,10 @@ const pendiente = (c: Cita) => c.estado === 'agendada' || c.estado === 'confirma
 export const urgencia = (faltan: number) => (faltan < 0 ? 0 : 1 / (1 + faltan / 45));
 
 export function sugerir(x: Contexto): Sugerencia[] {
-  const hoy = Math.floor(x.ahora / 1440),
-    fecha = new Date(hoy * 864e5).toISOString().slice(0, 10),
-    l: Sugerencia[] = [],
-    mias = x.citas.filter(c => c.centro === x.centro && pendiente(c));
+  const hoy = Math.floor(x.ahora / 1440);
+  const fecha = new Date(hoy * 864e5).toISOString().slice(0, 10);
+  const l: Sugerencia[] = [];
+  const mias = x.citas.filter(c => c.centro === x.centro && pendiente(c));
 
   // 1. Cupos libres: sin gestión se pierden seguro. Siempre a quien corresponde por R3 y R4.
   // Quien acepta necesita llegar: la urgencia es máxima desde una hora antes, el mismo margen que usa R2.
@@ -72,8 +72,8 @@ export function sugerir(x: Contexto): Sugerencia[] {
     .filter(k => k.centro === x.centro && !k.tomado && momento(k) > x.ahora && !boxOcupado({ ...k, id: -1 }, x.citas))
     .sort((a, b) => momento(a) - momento(b) || a.id - b.id);
   for (const k of libres) {
-    const primero = filaPara(k, x.espera, x.citas, x.ofertas).aptos[0],
-      faltan = Math.max(0, momento(k) - ANTICIPACION - x.ahora);
+    const primero = filaPara(k, x.espera, x.citas, x.ofertas).aptos[0];
+    const faltan = Math.max(0, momento(k) - ANTICIPACION - x.ahora);
     if (primero)
       l.push({
         tipo: 'ofrecer',
@@ -91,16 +91,16 @@ export function sugerir(x: Contexto): Sugerencia[] {
   for (const c of mias
     .filter(c => c.fecha === fecha && momento(c) < x.ahora)
     .sort((a, b) => momento(b) - momento(a) || a.id - b.id)) {
-    const atraso = x.ahora - momento(c),
-      base = { id: 't' + c.id, cita: c.id, pac: c.pac, cuando: momento(c), atraso };
+    const atraso = x.ahora - momento(c);
+    const base = { id: 't' + c.id, cita: c.id, pac: c.pac, cuando: momento(c), atraso };
     if (atraso >= ATRASO.inasistencia) {
       l.push({ ...base, tipo: 'inasistencia', valor: SUPUESTOS.cierre });
       continue;
     }
-    const op = horariosLibres(c, x.profesionales, reservadas, x.cupos, x.ahora + MARGEN),
-      mejor = op.find(h => h.hora === op[0]!.hora && h.prof === c.prof) ?? op[0],
-      valor =
-        c.dur * SUPUESTOS.llegaTarde * (1 - atraso / ATRASO.inasistencia) * urgencia(ATRASO.inasistencia - atraso);
+    const op = horariosLibres(c, x.profesionales, reservadas, x.cupos, x.ahora + MARGEN);
+    const mejor = op.find(h => h.hora === op[0]!.hora && h.prof === c.prof) ?? op[0];
+    const valor =
+      c.dur * SUPUESTOS.llegaTarde * (1 - atraso / ATRASO.inasistencia) * urgencia(ATRASO.inasistencia - atraso);
     if (mejor && atraso >= ATRASO.reubicar) {
       reservadas.push({ ...c, id: -c.id, hora: mejor.hora, prof: mejor.prof, box: mejor.box });
       l.push({ ...base, tipo: 'mover', ...mejor, valor });
@@ -111,8 +111,8 @@ export function sugerir(x: Contexto): Sugerencia[] {
   for (const c of mias) {
     const limite = momento(c) - ANTICIPACION;
     if (c.estado !== 'agendada' || limite < x.ahora) continue;
-    const riesgo = esRiesgo(x.faltas[c.pac] ?? [], fecha),
-      reemplazo = filaPara(c, x.espera, x.citas, []).aptos.find(p => p.pac !== c.pac)?.pac ?? null;
+    const riesgo = esRiesgo(x.faltas[c.pac] ?? [], fecha);
+    const reemplazo = filaPara(c, x.espera, x.citas, []).aptos.find(p => p.pac !== c.pac)?.pac ?? null;
     l.push({
       tipo: 'confirmar',
       id: 'r' + c.id,

@@ -113,24 +113,24 @@ describe('Asistente: qué propone', () => {
 describe('Auditoría: lo que propone siempre se puede hacer', () => {
   it('600 agendas al azar: el servidor acepta todas las sugerencias, incluso una tras otra', () => {
     let s = 20261216;
-    const r = () => (s = (s * 16807) % 2147483647) / 2147483647,
-      uno = <T>(l: readonly T[]) => l[Math.floor(r() * l.length)]!,
-      visto: Record<string, number> = {};
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const uno = <T>(l: readonly T[]) => l[Math.floor(r() * l.length)]!;
+    const visto: Record<string, number> = {};
     for (let n = 0; n < 600; n++) {
-      const hora = 510 + Math.floor(r() * 500),
-        e = escenario(`${String((hora / 60) | 0).padStart(2, '0')}:${String(hora % 60).padStart(2, '0')}`),
-        boxes = [
-          ['P1', 'Cardiología', 1, 'C1'],
-          ['P2', 'Dermatología', 2, 'C1'],
-          ['P3', 'Cardiología', 4, 'C1'],
-          ['P9', 'Cardiología', 1, 'C2'],
-        ] as const;
+      const hora = 510 + Math.floor(r() * 500);
+      const e = escenario(`${String((hora / 60) | 0).padStart(2, '0')}:${String(hora % 60).padStart(2, '0')}`);
+      const boxes = [
+        ['P1', 'Cardiología', 1, 'C1'],
+        ['P2', 'Dermatología', 2, 'C1'],
+        ['P3', 'Cardiología', 4, 'C1'],
+        ['P9', 'Cardiología', 1, 'C2'],
+      ] as const;
       for (const [prof, esp, box, centro] of boxes)
         for (const fecha of [HOY, '2026-12-17'])
           for (let m = 510; m < 1020;) {
-            const dur = uno([15, 20, 30, 45, 60]),
-              h = `${String((m / 60) | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`,
-              paso = fecha === HOY && m <= hora;
+            const dur = uno([15, 20, 30, 45, 60]);
+            const h = `${String((m / 60) | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+            const paso = fecha === HOY && m <= hora;
             if (r() < 0.75)
               try {
                 e.cita(
@@ -175,9 +175,9 @@ describe('Auditoría: lo que propone siempre se puede hacer', () => {
         if (p && r() < 0.4) e.servicio.ofrecer(k, p.pac, uno(['Rechazó', 'No contestó']), 'S1');
       }
       for (const centro of ['C1', 'C2']) {
-        const l = e.servicio.sugerencias(centro),
-          ahora = e.servicio.ahora(),
-          citas = new Map(e.servicio.citas().map(c => [c.id, c]));
+        const l = e.servicio.sugerencias(centro);
+        const ahora = e.servicio.ahora();
+        const citas = new Map(e.servicio.citas().map(c => [c.id, c]));
         expect(e.servicio.sugerencias(centro)).toEqual(l);
         expect(l.length).toBeLessThanOrEqual(MAX_SUGERENCIAS);
         expect(l.map(x => x.valor)).toEqual(l.map(x => x.valor).sort((a, b) => b - a));

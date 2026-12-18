@@ -1,7 +1,7 @@
 // Pantallas. Las decisiones viven en reglas.js; aquí solo se muestran y se piden.
-const $ = id => document.getElementById(id),
-  q = s => document.querySelector(s),
-  qq = s => [...document.querySelectorAll(s)];
+const $ = id => document.getElementById(id);
+const q = s => document.querySelector(s);
+const qq = s => [...document.querySelectorAll(s)];
 const V = {
   vista: 'inicio',
   per: Object.hasOwn(PERIODO, localStorage.periodo) ? localStorage.periodo : 'semana',
@@ -24,8 +24,8 @@ const V = {
 };
 let tAviso;
 
-const cita = id => E.citas.find(c => c.id === id),
-  cupoId = id => E.cupos.find(k => k.id === id);
+const cita = id => E.citas.find(c => c.id === id);
+const cupoId = id => E.cupos.find(k => k.id === id);
 const cupoDe = id => E.cupos.find(k => k.cita === id);
 const vencido = k => !k.tomado && momento(k) <= AHORA;
 const abiertos = centro => E.cupos.filter(k => !k.tomado && !vencido(k) && (!centro || k.centro === centro));
@@ -43,8 +43,8 @@ const enCuanto = c => {
   return c.fecha !== HOY ? diaDe(c.fecha).c : m < 120 ? `en ${m} min` : `en ${Math.floor(m / 60)} h`;
 };
 const reloj = () => hhmm(AHORA);
-const num = p => p.replace('PAC-', ''),
-  plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const num = p => p.replace('PAC-', '');
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 const esc = t => String(t).replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
 const icono = (d, n = 24, v = 34, g = 2) =>
   `<svg width="${n}" height="${n}" viewBox="0 0 ${v} ${v}" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
@@ -63,8 +63,8 @@ const csvOfertas = () =>
     // prettier-ignore
     ['cupo', 'fecha', 'paciente', 'respuesta', 'registrada el', 'hora', 'registro', 'anulada el', 'hora de anulación', 'anuló'],
     ...E.ofertas.map(o => {
-      const k = cupoId(o.cupo),
-        x = o.anulada;
+      const k = cupoId(o.cupo);
+      const x = o.anulada;
       return [
         `${k.esp} ${k.hora}`,
         k.fecha,
@@ -108,8 +108,8 @@ const MENU = {
     Detalle: { jesp: ['Especialidades', 'boxes'], ofertas: ['Historial', 'registro'] },
   },
 };
-const ic = (d, n = 20) => icono(d, n, 24, 1.8),
-  esJefa = v => Object.values(MENU.jef).some(o => Object.hasOwn(o, v)) || v === 'informe';
+const ic = (d, n = 20) => icono(d, n, 24, 1.8);
+const esJefa = v => Object.values(MENU.jef).some(o => Object.hasOwn(o, v)) || v === 'informe';
 const DIB = {
   check: 'M5 12.500l4.500 4.500L19 7.500',
   cruz: 'M7 7l10 10M17 7L7 17',
@@ -156,9 +156,9 @@ function turno(p) {
 function persona(j) {
   if (j)
     return '<div class="yo2"><div class="tarj fijo"><i>JC</i><span><b>Jefa del centro</b>Ambos centros</span></div></div>';
-  const y = EQUIPO.find(p => p.id === V.quien),
-    hechas = E.ofertas.filter(o => o.quien === y.id && !o.anulada),
-    rec = hechas.filter(o => o.resp === 'Aceptó').length;
+  const y = EQUIPO.find(p => p.id === V.quien);
+  const hechas = E.ofertas.filter(o => o.quien === y.id && !o.anulada);
+  const rec = hechas.filter(o => o.resp === 'Aceptó').length;
   const hoy = hechas.length
     ? `${plural(hechas.length, 'llamada', 'llamadas')}, ${plural(rec, 'cupo', 'cupos')}`
     : 'Sin llamadas hoy';
@@ -301,13 +301,13 @@ const acciones = c =>
         ['confirmada', 'llego', 'atendida', 'no_asistio', 'cancelada'].indexOf(b),
     );
 function razon(aptos) {
-  const [a, b] = aptos,
-    desde = new Intl.DateTimeFormat('es-CL', {
-      timeZone: 'UTC',
-      day: 'numeric',
-      month: 'long',
-      ...(a.desde.slice(0, 4) === HOY.slice(0, 4) ? {} : { year: 'numeric' }),
-    }).format(new Date(a.desde + 'T00:00:00Z'));
+  const [a, b] = aptos;
+  const desde = new Intl.DateTimeFormat('es-CL', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'long',
+    ...(a.desde.slice(0, 4) === HOY.slice(0, 4) ? {} : { year: 'numeric' }),
+  }).format(new Date(a.desde + 'T00:00:00Z'));
   return (
     `Prioridad ${a.prio.toLowerCase()}, espera desde el ${desde}. ` +
     (!b
@@ -332,8 +332,8 @@ const boxesCentro = () =>
 function turnosBox(b) {
   const r = [];
   for (const c of deBox(b)) {
-    const x = r.find(x => x.prof === c.prof),
-      fin = momento(c) + c.dur;
+    const x = r.find(x => x.prof === c.prof);
+    const fin = momento(c) + c.dur;
     if (x) x.hasta = Math.max(x.hasta, fin);
     else r.push({ prof: c.prof, esp: c.esp, desde: momento(c), hasta: fin });
   }
@@ -361,22 +361,22 @@ const delDia = () =>
 const ocupada = c => c.estado !== 'cancelada';
 // Estado: los cuatro grupos siempre suman el total de citas.
 function estadoDia(l) {
-  const v = l.filter(ocupada),
-    n = f => v.filter(f).length,
-    g = [
-      ['Atendidas', n(c => c.estado === 'atendida'), 'at'],
-      ['En sala', n(c => c.estado === 'llego'), 'sa'],
-      ['Por llegar', n(pendiente), 'po'],
-      ['No asistió', n(c => c.estado === 'no_asistio'), 'no'],
-    ],
-    T = v.length || 1,
-    L = Math.PI * 88;
+  const v = l.filter(ocupada);
+  const n = f => v.filter(f).length;
+  const g = [
+    ['Atendidas', n(c => c.estado === 'atendida'), 'at'],
+    ['En sala', n(c => c.estado === 'llego'), 'sa'],
+    ['Por llegar', n(pendiente), 'po'],
+    ['No asistió', n(c => c.estado === 'no_asistio'), 'no'],
+  ];
+  const T = v.length || 1;
+  const L = Math.PI * 88;
   let x = 0;
   const arcos = g
     .filter(i => i[1])
     .map(([, k, cl]) => {
-      const w = (k / T) * L,
-        d = `<path class="${cl}" d="M22 112a88 88 0 0 1 176 0" stroke-dasharray="${Math.max(w - 5, 0)} ${L}" stroke-dashoffset="${-x}"/>`;
+      const w = (k / T) * L;
+      const d = `<path class="${cl}" d="M22 112a88 88 0 0 1 176 0" stroke-dasharray="${Math.max(w - 5, 0)} ${L}" stroke-dashoffset="${-x}"/>`;
       x += w;
       return d;
     })
@@ -395,19 +395,19 @@ function estadoDia(l) {
 }
 // El día por hora: una sola columna destacada, la hora elegida.
 function elDia(l) {
-  const ahora = Math.floor((AHORA - dia(HOY) * 1440) / 60),
-    H = [8, 9, 10, 11, 12, 13, 14, 15, 16],
-    de = h => l.filter(c => Math.floor(enMin(c.hora) / 60) === h && ocupada(c)),
-    max = Math.max(...H.map(h => de(h).length), 1),
-    sel = V.hora ?? ahora,
-    v = de(sel),
-    hechas = v.filter(c => !pendiente(c)).length;
+  const ahora = Math.floor((AHORA - dia(HOY) * 1440) / 60);
+  const H = [8, 9, 10, 11, 12, 13, 14, 15, 16];
+  const de = h => l.filter(c => Math.floor(enMin(c.hora) / 60) === h && ocupada(c));
+  const max = Math.max(...H.map(h => de(h).length), 1);
+  const sel = V.hora ?? ahora;
+  const v = de(sel);
+  const hechas = v.filter(c => !pendiente(c)).length;
   return (
     `<header><b>Citas por hora</b><span>${sel}:00, ${hechas} de ${v.length} ya llegaron</span></header>` +
     `<div class="gra">${H.map(h => {
-      const x = de(h),
-        n = x.filter(c => !pendiente(c)).length,
-        lib = l.some(c => Math.floor(enMin(c.hora) / 60) === h && libre(c));
+      const x = de(h);
+      const n = x.filter(c => !pendiente(c)).length;
+      const lib = l.some(c => Math.floor(enMin(c.hora) / 60) === h && libre(c));
       return (
         `<button id="h-${h}" data-hora="${h}" aria-pressed="${h === sel}" aria-label="${h}:00, ${x.length} citas${
           lib ? ', un cupo libre' : ''
@@ -423,10 +423,10 @@ function listaBoxes() {
   const bs = boxesCentro();
   // Cada línea responde qué pasa ahora en ese box, con palabras: quién está, quién falta, cuándo sigue o si ya terminó.
   const ahora = (l, d) => {
-    const en = l.find(enConsulta),
-      t = l.find(tarde),
-      s = l.find(c => c.estado === 'llego'),
-      g = l.find(c => pendiente(c) && falta(c) >= 0);
+    const en = l.find(enConsulta);
+    const t = l.find(tarde);
+    const s = l.find(c => c.estado === 'llego');
+    const g = l.find(c => pendiente(c) && falta(c) >= 0);
     return en
       ? ['ve', en.pac, '']
       : s
@@ -440,21 +440,21 @@ function listaBoxes() {
   // Un mapa del centro: cada box siempre en su lugar, con su número y una sola palabra. El resto se ve al pasar por encima o al abrirlo.
   const n1 = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   const casilla = n => {
-    const l = deBox(n).filter(c => c.estado !== 'cancelada'),
-      [k, quien, que] = ahora(l),
-      sigue = l.find(c => pendiente(c) && falta(c) >= 0),
-      d = turnoAhora(n, l.find(enConsulta) || l.find(tarde) || sigue),
-      cuenta = e => l.filter(c => c.estado === e).length,
-      at = cuenta('atendida'),
-      no = cuenta('no_asistio');
-    const dice = quien || (sigue ? sigue.hora : l.length ? 'Listo' : 'Libre'),
-      largo = quien
-        ? `${quien}${k === 'am' ? `, ${que}` : l.some(enConsulta) ? ', en consulta' : ', ya llegó y espera su hora'}`
-        : sigue
-          ? `sigue a las ${sigue.hora}`
-          : l.length
-            ? 'terminó por hoy'
-            : 'sin citas hoy';
+    const l = deBox(n).filter(c => c.estado !== 'cancelada');
+    const [k, quien, que] = ahora(l);
+    const sigue = l.find(c => pendiente(c) && falta(c) >= 0);
+    const d = turnoAhora(n, l.find(enConsulta) || l.find(tarde) || sigue);
+    const cuenta = e => l.filter(c => c.estado === e).length;
+    const at = cuenta('atendida');
+    const no = cuenta('no_asistio');
+    const dice = quien || (sigue ? sigue.hora : l.length ? 'Listo' : 'Libre');
+    const largo = quien
+      ? `${quien}${k === 'am' ? `, ${que}` : l.some(enConsulta) ? ', en consulta' : ', ya llegó y espera su hora'}`
+      : sigue
+        ? `sigue a las ${sigue.hora}`
+        : l.length
+          ? 'terminó por hoy'
+          : 'sin citas hoy';
     return (
       `<li><button id="b-${n}" data-box="${n}" class="${k || 'sig'}" aria-label="Box ${n}, ${d.esp}, ${largo}" ` +
       `title="${turnosBox(n)
@@ -474,11 +474,11 @@ function listaBoxes() {
 }
 // Solo cantidades: el detalle de cada caso vive en el Asistente o en el Monitor, nunca en los dos.
 function cifras(l) {
-  const k = abiertos(V.centro).length,
-    rec = E.cupos.filter(x => x.centro === V.centro && x.tomado).length,
-    t = l.filter(tarde),
-    p = l.filter(c => c.estado === 'agendada' && falta(c) > 0),
-    r = p.filter(riesgo).length;
+  const k = abiertos(V.centro).length;
+  const rec = E.cupos.filter(x => x.centro === V.centro && x.tomado).length;
+  const t = l.filter(tarde);
+  const p = l.filter(c => c.estado === 'agendada' && falta(c) > 0);
+  const r = p.filter(riesgo).length;
   const x = (t, n, cl, d, ir) =>
     `<button class="kpi" data-ir="${ir}"><span>${t}</span><strong class="${n ? '' : 'nada2'}">${n}</strong>` +
     `<p>${cl ? `<em class="${cl}">${d}</em>` : d}</p></button>`;
@@ -541,18 +541,18 @@ const tonoDe = e =>
   ];
 // Boxes: quién está y quién sigue.
 function tarjeta(b) {
-  const l = deBox(b),
-    hoy = V.dia === HOY,
-    en = hoy && l.find(enConsulta),
-    t = hoy && l.find(tarde),
-    s = hoy && l.find(c => c.estado === 'llego'),
-    sig = l.find(c => pendiente(c) && falta(c) >= 0),
-    n = l.filter(c => c.estado !== 'cancelada').length,
-    x = en || t || s,
-    pie = (en && t) || sig;
-  const turnos = turnosBox(b),
-    d = turnoAhora(b, x || sig),
-    otros = turnos.filter(y => y.prof !== d.prof);
+  const l = deBox(b);
+  const hoy = V.dia === HOY;
+  const en = hoy && l.find(enConsulta);
+  const t = hoy && l.find(tarde);
+  const s = hoy && l.find(c => c.estado === 'llego');
+  const sig = l.find(c => pendiente(c) && falta(c) >= 0);
+  const n = l.filter(c => c.estado !== 'cancelada').length;
+  const x = en || t || s;
+  const pie = (en && t) || sig;
+  const turnos = turnosBox(b);
+  const d = turnoAhora(b, x || sig);
+  const otros = turnos.filter(y => y.prof !== d.prof);
   const van = `${l.filter(c => c.estado === 'atendida').length} de ${plural(n, 'atendida', 'atendidas')}`;
   const [quien, det] = en
     ? [en.pac, van]
@@ -858,9 +858,9 @@ function vCupos() {
 }
 // Cuánto le queda al cupo: de la liberación a su hora.
 function tiempoCupo(k) {
-  const q = falta(k),
-    hoy = k.fecha === HOY,
-    p = hoy ? Math.min(100, Math.max(0, 100 - (q / 120) * 100)) : 0;
+  const q = falta(k);
+  const hoy = k.fecha === HOY;
+  const p = hoy ? Math.min(100, Math.max(0, 100 - (q / 120) * 100)) : 0;
   return (
     `<div class="resta ${hoy && q <= 30 ? 'poco' : ''}"><p><span>${hoy ? 'Ahora, ' + reloj() : 'Hoy'}</span>` +
     `<b>${hoy ? `quedan ${q} min` : diaDe(k.fecha).c}</b><span>${k.hora}</span></p><i style="--p:${p}%"></i></div>`
@@ -912,8 +912,8 @@ const VISTAS = {
   ofertas: vOfertas,
 };
 function pintar(foco) {
-  const guarda = ['.fondo', '.hoja ul'].map(s => [s, q(s)?.scrollTop || 0, q(s)?.scrollLeft || 0]),
-    misma = $('app').dataset.vista === V.vista;
+  const guarda = ['.fondo', '.hoja ul'].map(s => [s, q(s)?.scrollTop || 0, q(s)?.scrollLeft || 0]);
+  const misma = $('app').dataset.vista === V.vista;
   $('app').dataset.vista = V.vista;
   $('app').className = V.vista === 'inicio' ? '' : esJefa(V.vista) ? 'app jefa' : 'app';
   $('app').innerHTML =
@@ -956,9 +956,9 @@ const pregunta = (t, nota, si, datos) =>
   `<div class="pregunta"><b>${t}</b><span>${nota}</span></div>` +
   `<button role="menuitem" class="resp si" ${datos}>${si}</button><button role="menuitem" class="resp" data-volver>Volver</button>`;
 function preguntar(b, id, estado) {
-  const c = cita(id),
-    [t, si] = pide[estado],
-    pill = b.closest('#menu-e') && $('es-' + V.menu);
+  const c = cita(id);
+  const [t, si] = pide[estado];
+  const pill = b.closest('#menu-e') && $('es-' + V.menu);
   const nota =
     estado !== 'cancelada'
       ? 'Queda registrado y no se puede deshacer.'
@@ -973,8 +973,8 @@ function preguntar(b, id, estado) {
   );
 }
 async function cambiar(id, nuevo) {
-  const c = cita(id),
-    varios = camino(c.estado, nuevo).length > 1;
+  const c = cita(id);
+  const varios = camino(c.estado, nuevo).length > 1;
   const r = await enviar(`citas/${id}/${varios ? 'avance' : 'estado'}`, { estado: nuevo, quien: V.quien });
   if (!r) return;
   V.listo = null;
@@ -996,10 +996,10 @@ async function responder(idCupo, resp) {
   if (enviando) return;
   enviando = true; // un doble clic no registra dos respuestas
   if (resp === 'Aceptó') abrirAudio();
-  const k = cupoId(idCupo),
-    yo = fila(k).aptos[0],
-    antes = posiciones(),
-    r = yo && (await enviar(`cupos/${idCupo}/ofertas`, { pac: yo.pac, respuesta: resp, quien: V.quien }));
+  const k = cupoId(idCupo);
+  const yo = fila(k).aptos[0];
+  const antes = posiciones();
+  const r = yo && (await enviar(`cupos/${idCupo}/ofertas`, { pac: yo.pac, respuesta: resp, quien: V.quien }));
   enviando = false;
   if (!r) return;
   V.cupo = idCupo;
@@ -1075,8 +1075,8 @@ function hallazgos(t) {
     .slice(0, 4);
   // Sus citas: primero las que vienen, después la más reciente.
   const citasDe = p => {
-    const l = E.citas.filter(c => c.pac === p && !cupoDe(c.id)).sort((a, b) => momento(a) - momento(b)),
-      vienen = l.filter(c => pendiente(c) || c.estado === 'llego');
+    const l = E.citas.filter(c => c.pac === p && !cupoDe(c.id)).sort((a, b) => momento(a) - momento(b));
+    const vienen = l.filter(c => pendiente(c) || c.estado === 'llego');
     return [...vienen, ...l.filter(c => !vienen.includes(c)).reverse()].slice(0, 3);
   };
   const espera = p => E.espera.filter(x => x.pac === p).map(x => x.esp);
@@ -1102,9 +1102,9 @@ function hallazgos(t) {
     `${docs.length || pacs.length ? '' : '<p>No hay pacientes ni profesionales con ese dato.</p>'}</div>`;
 }
 function ir() {
-  const h = location.hash.slice(1),
-    a = Object.hasOwn(VISTAS, h) ? h : 'inicio',
-    de = V.vista;
+  const h = location.hash.slice(1);
+  const a = Object.hasOwn(VISTAS, h) ? h : 'inicio';
+  const de = V.vista;
   if (VISTAS[a] && !esJefa(a)) V.ultima = a;
   Object.assign(V, {
     vista: a,
@@ -1292,8 +1292,8 @@ document.addEventListener('click', ev => {
     burbuja(!V.equipo);
     abrirEquipo(!V.equipo);
   } else if (d.quien) {
-    const p = EQUIPO.find(p => p.id === d.quien),
-      otra = p.id !== V.quien;
+    const p = EQUIPO.find(p => p.id === d.quien);
+    const otra = p.id !== V.quien;
     if (otra) toque(true);
     Object.assign(V, { equipo: false, quien: p.id });
     localStorage.quien = p.id;
@@ -1426,8 +1426,8 @@ document.addEventListener('keydown', ev => {
 });
 cargar()
   .then(() => {
-    const h = location.hash.slice(1),
-      y = EQUIPO.find(p => p.id === V.quien) || EQUIPO[0];
+    const h = location.hash.slice(1);
+    const y = EQUIPO.find(p => p.id === V.quien) || EQUIPO[0];
     Object.assign(V, {
       vista: Object.hasOwn(VISTAS, h) ? h : 'inicio',
       dia: HOY,

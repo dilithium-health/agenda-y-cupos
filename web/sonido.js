@@ -18,9 +18,9 @@ function abrirAudio() {
 function campanita() {
   if (!abrirAudio()) return;
   try {
-    const t0 = audio.currentTime + 0.01,
-      velo = audio.createBiquadFilter(),
-      salida = audio.createGain();
+    const t0 = audio.currentTime + 0.01;
+    const velo = audio.createBiquadFilter();
+    const salida = audio.createGain();
     velo.type = 'lowpass';
     velo.frequency.value = 3200;
     salida.gain.value = 0.07;
@@ -30,9 +30,9 @@ function campanita() {
       [880, 0.07, 0.7],
       [1318.51, 0.15, 0.45],
     ]) {
-      const t = t0 + espera,
-        o = audio.createOscillator(),
-        g = audio.createGain();
+      const t = t0 + espera;
+      const o = audio.createOscillator();
+      const g = audio.createGain();
       o.type = 'sine';
       o.frequency.value = hz;
       g.gain.setValueAtTime(0, t);
@@ -51,16 +51,16 @@ function campanita() {
 function timbal(a = abrirAudio()) {
   if (!a) return;
   try {
-    const t0 = a.currentTime + 0.01,
-      salida = a.createGain(),
-      velo = a.createBiquadFilter();
+    const t0 = a.currentTime + 0.01;
+    const salida = a.createGain();
+    const velo = a.createBiquadFilter();
     velo.type = 'lowpass';
     velo.frequency.value = 4200;
     salida.gain.value = 0.16;
     velo.connect(salida).connect(a.destination);
     const nota = (hz, t, fuerza, dura, ataque, baja = hz) => {
-      const o = a.createOscillator(),
-        g = a.createGain();
+      const o = a.createOscillator();
+      const g = a.createGain();
       o.frequency.setValueAtTime(hz, t);
       if (baja !== hz) o.frequency.exponentialRampToValueAtTime(baja, t + 0.11);
       g.gain.setValueAtTime(0, t);
@@ -93,17 +93,17 @@ function timbal(a = abrirAudio()) {
 function toque(derecha, a = abrirAudio()) {
   if (!a) return;
   try {
-    const t0 = a.currentTime + 0.005,
-      salida = a.createGain(),
-      velo = a.createBiquadFilter();
+    const t0 = a.currentTime + 0.005;
+    const salida = a.createGain();
+    const velo = a.createBiquadFilter();
     velo.type = 'lowpass';
     velo.frequency.value = 900;
     salida.gain.value = 0.028;
     velo.connect(salida).connect(a.destination);
     (derecha ? [330, 440] : [440, 330]).forEach((hz, i) => {
-      const t = t0 + i * 0.045,
-        o = a.createOscillator(),
-        g = a.createGain();
+      const t = t0 + i * 0.045;
+      const o = a.createOscillator();
+      const g = a.createGain();
       // Entra en 8 ms, sin golpe, y se apaga enseguida, sin cola.
       o.frequency.value = hz;
       g.gain.setValueAtTime(0, t);
@@ -122,10 +122,10 @@ function toque(derecha, a = abrirAudio()) {
 function burbuja(abre, a = abrirAudio()) {
   if (!a) return;
   try {
-    const t = a.currentTime + 0.005,
-      o = a.createOscillator(),
-      g = a.createGain(),
-      [de, hasta] = abre ? [320, 780] : [560, 290];
+    const t = a.currentTime + 0.005;
+    const o = a.createOscillator();
+    const g = a.createGain();
+    const [de, hasta] = abre ? [320, 780] : [560, 290];
     o.frequency.setValueAtTime(de, t);
     o.frequency.exponentialRampToValueAtTime(hasta, t + 0.07);
     g.gain.setValueAtTime(0, t);
@@ -143,8 +143,8 @@ function burbuja(abre, a = abrirAudio()) {
 function tintineo(a = abrirAudio()) {
   if (!a) return;
   try {
-    const t0 = a.currentTime + 0.005,
-      salida = a.createGain();
+    const t0 = a.currentTime + 0.005;
+    const salida = a.createGain();
     salida.gain.value = 0.024;
     salida.connect(a.destination);
     for (const [hz, espera, fuerza, dura] of [
@@ -152,9 +152,9 @@ function tintineo(a = abrirAudio()) {
       [1174.66 * 2.76, 0, 0.07, 0.12],
       [1760, 0.09, 0.6, 0.5],
     ]) {
-      const t = t0 + espera,
-        o = a.createOscillator(),
-        g = a.createGain();
+      const t = t0 + espera;
+      const o = a.createOscillator();
+      const g = a.createGain();
       o.frequency.value = hz;
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(fuerza, t + 0.012);

@@ -1,8 +1,8 @@
 // Recordatorios: las llamadas que hace la secretaria y los WhatsApp programados (simulados).
 const avisoDe = c => E.avisos.enviados.find(a => a.cita === c.id && a.inicio === momento(c) && a.pac === c.pac);
 const enDia = f => fechaDe(f, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
-const textoPara = c => textoAviso(c, CENTROS[c.centro]),
-  sale = c => Math.max(AHORA, cuandoAvisar(c, E.avisos.horas));
+const textoPara = c => textoAviso(c, CENTROS[c.centro]);
+const sale = c => Math.max(AHORA, cuandoAvisar(c, E.avisos.horas));
 const fechaMin = m => new Date(Math.floor(m / 1440) * 864e5).toISOString().slice(0, 10);
 const diaHora = m => `${diaDe(fechaMin(m)).c}, ${hhmm(m)}`;
 /** La situación del recordatorio de una cita: [orden, texto, color]. */
@@ -30,17 +30,17 @@ const FPROG = {
 };
 function filasProg() {
   const l = E.citas
-      .filter(c => c.centro === V.centro && ((pendiente(c) && falta(c) > 0) || avisoDe(c)))
-      .map(c => ({ c, s: situacion(c), m: avisoDe(c)?.momento ?? sale(c) }))
-      .filter(x => FPROG[V.fprog || 'todos'][1](x.s[0]))
-      .sort((a, b) => a.m - b.m || momento(a.c) - momento(b.c)),
-    n = V.todas ? l.length : 10;
+    .filter(c => c.centro === V.centro && ((pendiente(c) && falta(c) > 0) || avisoDe(c)))
+    .map(c => ({ c, s: situacion(c), m: avisoDe(c)?.momento ?? sale(c) }))
+    .filter(x => FPROG[V.fprog || 'todos'][1](x.s[0]))
+    .sort((a, b) => a.m - b.m || momento(a.c) - momento(b.c));
+  const n = V.todas ? l.length : 10;
   if (!l.length) return '<div class="sin"><p>No hay recordatorios en este grupo.</p></div>';
   const fila1 = ({ c, s, m }) => {
-    const ab = V.av === c.id,
-      min = momento(c) - m,
-      antes = min < 60 ? `${min} min` : `${String(Math.round(min / 6) / 10).replace('.', ',')} h`,
-      ok = elegible(c);
+    const ab = V.av === c.id;
+    const min = momento(c) - m;
+    const antes = min < 60 ? `${min} min` : `${String(Math.round(min / 6) / 10).replace('.', ',')} h`;
+    const ok = elegible(c);
     return (
       `<tr class="${ab ? 'abierta' : ''}"><td><label class="marca">` +
       `<input type="checkbox" data-elige="${c.id}" ${ok ? '' : 'disabled'} ${
@@ -80,10 +80,10 @@ function ponerBarra() {
     const c = cita(id);
     if (!c || !elegible(c) || c.centro !== V.centro) ELEGIDAS.delete(id);
   }
-  const n = ELEGIDAS.size,
-    t = $('elige-todas'),
-    l = listaProg().filter(elegible),
-    k = l.filter(c => ELEGIDAS.has(c.id)).length;
+  const n = ELEGIDAS.size;
+  const t = $('elige-todas');
+  const l = listaProg().filter(elegible);
+  const k = l.filter(c => ELEGIDAS.has(c.id)).length;
   if (t) {
     t.checked = !!k && k === l.length;
     t.indeterminate = k > 0 && k < l.length;
@@ -164,8 +164,8 @@ function vWhatsapp() {
   );
 }
 const vLlamadas = () => {
-  const l = porRecordar(),
-    n = V.todas ? l.length : 8;
+  const l = porRecordar();
+  const n = V.todas ? l.length : 8;
   return `<ul class="llamar">${
     l
       .slice(0, n)
@@ -197,8 +197,8 @@ function vRecordar() {
   );
 }
 async function guardarAvisos(cambio, foco, t) {
-  const { activo, horas } = E.avisos,
-    r = await enviar('avisos', { activo, horas, ...cambio }, 'PUT', true);
+  const { activo, horas } = E.avisos;
+  const r = await enviar('avisos', { activo, horas, ...cambio }, 'PUT', true);
   if (!r) return;
   pintar(foco);
   if (t) avisar(t);

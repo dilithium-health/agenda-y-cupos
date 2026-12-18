@@ -22,12 +22,12 @@ const FCITAS = {
 function diaDoc() {
   if (!V.prof && !V.fbox) return '';
   const l = vigentes(c => (!V.prof || c.prof === V.prof) && (!V.fbox || String(c.box) === V.fbox)).filter(
-      c => !libre(c) && c.estado !== 'cancelada',
-    ),
-    hoy = V.dia === HOY;
-  const en = hoy && l.find(enConsulta),
-    sig = l.filter(c => c !== en && (pendiente(c) || c.estado === 'llego'))[0],
-    n = e => l.filter(c => c.estado === e).length;
+    c => !libre(c) && c.estado !== 'cancelada',
+  );
+  const hoy = V.dia === HOY;
+  const en = hoy && l.find(enConsulta);
+  const sig = l.filter(c => c !== en && (pendiente(c) || c.estado === 'llego'))[0];
+  const n = e => l.filter(c => c.estado === e).length;
   const dato = (t, v, x = '') => `<div><dt>${t}</dt><dd>${v}${x ? `<span>${x}</span>` : ''}</dd></div>`;
   return (
     `<dl class="doc">${hoy ? dato('Ahora', en ? en.pac : 'Sin paciente') : ''}` +
@@ -49,21 +49,21 @@ function verDoc(id) {
 }
 function filasCitas() {
   const l = E.citas
-      .filter(
-        c =>
-          c.fecha === V.dia &&
-          c.centro === V.centro &&
-          !(cupoDe(c.id) || {}).tomado &&
-          (!V.prof || c.prof === V.prof) &&
-          (!V.fbox || String(c.box) === V.fbox) &&
-          (!V.fesp || c.esp === V.fesp) &&
-          FCITAS[V.fcita][1](c),
-      )
-      .sort((a, b) => momento(a) - momento(b) || a.box - b.box),
-    n = V.todas ? l.length : 12;
+    .filter(
+      c =>
+        c.fecha === V.dia &&
+        c.centro === V.centro &&
+        !(cupoDe(c.id) || {}).tomado &&
+        (!V.prof || c.prof === V.prof) &&
+        (!V.fbox || String(c.box) === V.fbox) &&
+        (!V.fesp || c.esp === V.fesp) &&
+        FCITAS[V.fcita][1](c),
+    )
+    .sort((a, b) => momento(a) - momento(b) || a.box - b.box);
+  const n = V.todas ? l.length : 12;
   // Hoy se parte desde la hora actual: lo que ya pasó queda a un clic.
-  const viva = l.findIndex(c => pendiente(c) || c.estado === 'llego' || libre(c)),
-    ini = V.todas || V.dia !== HOY || V.fcita !== 'todas' ? 0 : Math.max(viva, 0);
+  const viva = l.findIndex(c => pendiente(c) || c.estado === 'llego' || libre(c));
+  const ini = V.todas || V.dia !== HOY || V.fcita !== 'todas' ? 0 : Math.max(viva, 0);
   const fila1 = c => {
     const lib = libre(c);
     return (
@@ -152,15 +152,15 @@ const enEspera = (esp, centro) => E.espera.filter(p => p.esp === esp && p.centro
 const fechaCorta = f =>
   `${+f.slice(8)} ${['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][f.slice(5, 7) - 1]}`;
 function vEspera() {
-  const es = especialidades(),
-    esp = es.includes(V.esp) ? V.esp : es[0],
-    l = enEspera(esp, V.centro),
-    k = abiertos(V.centro)
-      .filter(k => k.esp === esp)
-      .sort((a, b) => momento(a) - momento(b))[0];
+  const es = especialidades();
+  const esp = es.includes(V.esp) ? V.esp : es[0];
+  const l = enEspera(esp, V.centro);
+  const k = abiertos(V.centro)
+    .filter(k => k.esp === esp)
+    .sort((a, b) => momento(a) - momento(b))[0];
   const sit = p => {
-    const o = E.ofertas.filter(o => o.pac === p.pac && !o.anulada && cupoId(o.cupo).esp === esp).pop(),
-      c = E.citas.find(c => c.pac === p.pac && pendiente(c) && falta(c) >= 0);
+    const o = E.ofertas.filter(o => o.pac === p.pac && !o.anulada && cupoId(o.cupo).esp === esp).pop();
+    const c = E.citas.find(c => c.pac === p.pac && pendiente(c) && falta(c) >= 0);
     return o
       ? `${o.resp} ${o.fecha === HOY ? 'a las' : `el ${unDia(o.fecha).c}, a las`} ${o.hora}`
       : c
@@ -196,24 +196,24 @@ function vEspera() {
 
 // Pacientes: todo lo que se sabe de una persona, por su código.
 function personas() {
-  const s = new Set([...E.citas.map(c => c.pac), ...E.espera.map(p => p.pac), ...Object.keys(FALTAS)]),
-    n = (V.busca || '')
-      .toUpperCase()
-      .replace(/^PAC-?/, '')
-      .trim();
+  const s = new Set([...E.citas.map(c => c.pac), ...E.espera.map(p => p.pac), ...Object.keys(FALTAS)]);
+  const n = (V.busca || '')
+    .toUpperCase()
+    .replace(/^PAC-?/, '')
+    .trim();
   return [...s].filter(p => num(p).includes(n)).sort((a, b) => faltas(b) - faltas(a) || a.localeCompare(b));
 }
 function listaPersonas() {
-  const l = personas(),
-    n = 9;
+  const l = personas();
+  const n = 9;
   return (
     l
       .slice(0, n)
       .map(p => {
         const c = E.citas
-            .filter(c => c.pac === p && pendiente(c) && falta(c) >= 0)
-            .sort((a, b) => momento(a) - momento(b))[0],
-          e = E.espera.find(x => x.pac === p);
+          .filter(c => c.pac === p && pendiente(c) && falta(c) >= 0)
+          .sort((a, b) => momento(a) - momento(b))[0];
+        const e = E.espera.find(x => x.pac === p);
         return (
           `<li><button id="pe-${p}" data-ficha="${p}" aria-pressed="${p === V.pac}"><b>${p}</b>` +
           `<span>${

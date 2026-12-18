@@ -10,15 +10,15 @@ import { escenario, HOY } from './ayuda';
 // Casos de borde encontrados al reauditar R1 a R7. Cada uno falló antes de corregirse.
 describe('Auditoría de reglas', () => {
   it('R1: la base rechaza un cambio de estado no permitido, aunque no pase por el servicio', () => {
-    const e = escenario(),
-      id = e.cita('A', '09:00', 'atendida');
+    const e = escenario();
+    const id = e.cita('A', '09:00', 'atendida');
     expect(() => e.db.prepare("UPDATE citas SET estado = 'agendada' WHERE id = ?").run(id)).toThrow('no permitido');
   });
   it('R5: tampoco se puede reemplazar una oferta con el mismo número', () => {
     const e = escenario();
     e.listaDelEnunciado();
-    const k = e.cupo(),
-      { oferta } = e.servicio.ofrecer(k, 'PAC-022', 'Rechazó', 'S1');
+    const k = e.cupo();
+    const { oferta } = e.servicio.ofrecer(k, 'PAC-022', 'Rechazó', 'S1');
     expect(() =>
       e.db
         .prepare(
@@ -31,16 +31,16 @@ describe('Auditoría de reglas', () => {
   it('R5 y R6: no se anula una aceptación si la cita ya se movió a otro día', () => {
     const e = escenario();
     e.listaDelEnunciado();
-    const k = e.cupo(),
-      { oferta, cita } = e.servicio.ofrecer(k, 'PAC-022', 'Aceptó', 'S1');
+    const k = e.cupo();
+    const { oferta, cita } = e.servicio.ofrecer(k, 'PAC-022', 'Aceptó', 'S1');
     e.servicio.mover(cita!, '11:30', 'P1', 'S1', '2026-12-17');
     e.servicio.agendar({ pac: 'PAC-500', fecha: HOY, hora: '11:30', dur: 30, prof: 'P1' }, 'S1');
     expect(() => e.servicio.anular(oferta, 'S1')).toThrow('ya avanzó');
   });
   it('R6: ni escribiendo directo en la base se revive una cita retirada sobre otra', () => {
-    const e = escenario(),
-      a = e.cita('A', '12:00'),
-      anular = (n: number) => e.db.prepare('UPDATE citas SET anulada = ? WHERE id = ?').run(n, a);
+    const e = escenario();
+    const a = e.cita('A', '12:00');
+    const anular = (n: number) => e.db.prepare('UPDATE citas SET anulada = ? WHERE id = ?').run(n, a);
     anular(1);
     anular(0);
     anular(1);
@@ -104,8 +104,8 @@ describe('Auditoría de reglas', () => {
     expect((await e.pedir('GET', `/agenda?fecha=${HOY}`)).json[0].riesgo).toBe(false);
   });
   const cargar = (agenda: string[], espera: string[]) => {
-    const d = mkdtempSync(join(tmpdir(), 'cupos-')),
-      f = (n: string, l: string[]) => writeFileSync(join(d, n), l.join('\n'));
+    const d = mkdtempSync(join(tmpdir(), 'cupos-'));
+    const f = (n: string, l: string[]) => writeFileSync(join(d, n), l.join('\n'));
     f('centros.csv', ['centro_id,nombre', 'C1,Norte']);
     f('historial_asistencia.csv', ['paciente_id,fecha,estado']);
     f('agenda.csv', [

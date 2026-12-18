@@ -1,9 +1,9 @@
 // Títulos del acceso: una palabra a la vez, como los créditos de una película, en bucle hasta que la persona ingresa.
 // Los colores son los del anillo y se encadenan: casi siempre una palabra parte del tono en que terminó la anterior.
-const VIOLETA = '#6A2380',
-  AZUL = '#2A6FCB',
-  INDIGO = '#3F3A9E',
-  CORAL = '#D2603A';
+const VIOLETA = '#6A2380';
+const AZUL = '#2A6FCB';
+const INDIGO = '#3F3A9E';
+const CORAL = '#D2603A';
 const TITULOS = [
   ['Health', VIOLETA, AZUL],
   ['Medical', AZUL, INDIGO],

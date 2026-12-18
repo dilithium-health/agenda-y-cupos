@@ -102,8 +102,8 @@ export const ordenEspera = (a: Persona, b: Persona) =>
 /** R4 y R5: quién puede tomar el cupo, en orden, y quién queda fuera con su motivo. */
 export function filaPara(cupo: Bloque, espera: Persona[], citas: Cita[], ofertas: OfertaHecha[]) {
   const ya = new Set(ofertas.filter(o => o.cupo === cupo.id && !o.anulada).map(o => o.pac));
-  const aptos: Persona[] = [],
-    fuera: (Persona & { motivo: string })[] = [];
+  const aptos: Persona[] = [];
+  const fuera: (Persona & { motivo: string })[] = [];
   for (const p of espera) {
     if (p.esp !== cupo.esp || ya.has(p.pac)) continue;
     const otra = citas.find(c => c.pac === p.pac && ocupa(c) && seCruzan(c, cupo));
@@ -158,9 +158,9 @@ export function horariosLibres(
   cupos: Parameters<typeof cupoEnOferta>[1],
   ahora: number,
 ) {
-  const boxes = profesionales.filter(p => p.esp === c.esp && p.centro === c.centro),
-    delDia = citas.filter(o => o.fecha === c.fecha),
-    r: { hora: string; prof: string; box: number }[] = [];
+  const boxes = profesionales.filter(p => p.esp === c.esp && p.centro === c.centro);
+  const delDia = citas.filter(o => o.fecha === c.fecha);
+  const r: { hora: string; prof: string; box: number }[] = [];
   if (cerrado(c.fecha) || muyLejos(c.fecha, ahora)) return r;
   for (let m = JORNADA.desde; m + c.dur <= JORNADA.hasta; m += JORNADA.paso) {
     if (dia(c.fecha) * 1440 + m <= ahora || (m < JORNADA.pausa[1] && m + c.dur > JORNADA.pausa[0])) continue;

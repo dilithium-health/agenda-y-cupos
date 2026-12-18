@@ -5,18 +5,18 @@ import { abrir, rehacer } from '../src/db';
 import { vueltaAlInicio } from '../src/demo';
 import { importar } from '../src/importar';
 
-const REFERENCIA = '2026-12-16 12:00',
-  cargar = (db: ReturnType<typeof abrir>) => importar(db, 'datos/paquete', REFERENCIA);
+const REFERENCIA = '2026-12-16 12:00';
+const cargar = (db: ReturnType<typeof abrir>) => importar(db, 'datos/paquete', REFERENCIA);
 function montar() {
   const db = abrir(':memory:');
   cargar(db);
   let ahora = 0;
-  const { api, servicio } = crearApi(db),
-    demo = vueltaAlInicio(
-      30,
-      () => rehacer(db, () => cargar(db)),
-      () => ahora,
-    );
+  const { api, servicio } = crearApi(db);
+  const demo = vueltaAlInicio(
+    30,
+    () => rehacer(db, () => cargar(db)),
+    () => ahora,
+  );
   const app = new Hono();
   app.use('/api/*', demo.anotar);
   app.route('/', api);
@@ -40,12 +40,12 @@ const cancelar = async (m: ReturnType<typeof montar>) => {
 };
 
 test('la demo vuelve exactamente a los datos del paquete, y las protecciones siguen puestas', async () => {
-  const m = montar(),
-    antes = JSON.stringify(m.servicio.estado());
+  const m = montar();
+  const antes = JSON.stringify(m.servicio.estado());
   await cancelar(m);
-  const k = m.servicio.cupos()[0]!,
-    quien = 'Secretaria 1',
-    { pac } = m.servicio.espera()[0]!;
+  const k = m.servicio.cupos()[0]!;
+  const quien = 'Secretaria 1';
+  const { pac } = m.servicio.espera()[0]!;
   await m.pedir(`/cupos/${k.id}/ofertas`, 'POST', { pac, respuesta: 'No contestó', quien });
   await m.pedir('/reloj', 'POST', { corre: true });
   expect(JSON.stringify(m.servicio.estado())).not.toBe(antes);

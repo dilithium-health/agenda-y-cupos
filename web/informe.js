@@ -21,25 +21,25 @@ function lecturaI(a, p, sube, clara) {
 }
 function hojaInforme() {
   const {
-      total: a,
-      previo: p,
-      espera: e,
-      esperaAntes: ep,
-      porEsp,
-      porCentro,
-      desde,
-      hasta,
-      antes,
-      hayAntes,
-      ejemplo,
-    } = I(),
-    u = enHoras() ? 'horas' : 'minutos',
-    perd = perdidoDe(a),
-    cada = perd ? Math.round(a.agendado / perd) : 0;
-  const m = partes([a.minFalto, a.minTarde, a.minPerdido]),
-    causas = Object.values(CAUSAS).map((t, i) => ({ t, n: m[i] })),
-    peor = [...causas].sort((x, y) => y.n - x.n)[0],
-    max = Math.max(...m, 1);
+    total: a,
+    previo: p,
+    espera: e,
+    esperaAntes: ep,
+    porEsp,
+    porCentro,
+    desde,
+    hasta,
+    antes,
+    hayAntes,
+    ejemplo,
+  } = I();
+  const u = enHoras() ? 'horas' : 'minutos';
+  const perd = perdidoDe(a);
+  const cada = perd ? Math.round(a.agendado / perd) : 0;
+  const m = partes([a.minFalto, a.minTarde, a.minPerdido]);
+  const causas = Object.values(CAUSAS).map((t, i) => ({ t, n: m[i] }));
+  const peor = [...causas].sort((x, y) => y.n - x.n)[0];
+  const max = Math.max(...m, 1);
   const cifras = [
     [`Tiempo perdido, en ${u}`, T(perd), T(perdidoDe(p)), -1, importa(citasPerdidas(a), citasPerdidas(p))],
     ['Cupos liberados', a.liberados, p.liberados, 0, false],

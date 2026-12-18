@@ -30,16 +30,16 @@ describe('Criterios de aceptación', () => {
     ]);
   });
   it('CA3: una cita cancelada 30 minutos antes no libera cupo', async () => {
-    const e = escenario(),
-      id = e.cita('PAC-001', '10:45', 'confirmada');
+    const e = escenario();
+    const id = e.cita('PAC-001', '10:45', 'confirmada');
     const r = await e.pedir('POST', `/citas/${id}/estado`, { estado: 'cancelada', quien: 'S1' });
     expect(r.status).toBe(200);
     expect(r.json.cupo).toBeNull();
     expect(e.servicio.cupos()).toHaveLength(0);
   });
   it('CA4: una cita atendida no puede pasar a no_asistio', async () => {
-    const e = escenario(),
-      id = e.cita('PAC-001', '09:00', 'atendida');
+    const e = escenario();
+    const id = e.cita('PAC-001', '09:00', 'atendida');
     const r = await e.pedir('POST', `/citas/${id}/estado`, { estado: 'no_asistio', quien: 'S1' });
     expect(r.status).toBe(409);
     expect(e.servicio.cita(id).estado).toBe('atendida');

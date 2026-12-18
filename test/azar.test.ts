@@ -28,13 +28,13 @@ const INICIO = Date.UTC(2026, 11, 16) / 6e4;
 const VIVA = "estado NOT IN ('cancelada','no_asistio') AND anulada = 0";
 
 function jornada(semilla: number) {
-  const r = azar(semilla),
-    uno = <T>(l: readonly T[]) => l[Math.floor(r() * l.length)]!,
-    e = escenario('08:00'),
-    s = e.servicio;
+  const r = azar(semilla);
+  const uno = <T>(l: readonly T[]) => l[Math.floor(r() * l.length)]!;
+  const e = escenario('08:00');
+  const s = e.servicio;
   const todas = (q: string, ...p: unknown[]) => e.db.prepare(q).all(...p) as any[];
-  const pacs = Array.from({ length: 14 }, (_, i) => `PAC-${100 + i}`),
-    profs = ['P1', 'P2', 'P3', 'P9'] as const;
+  const pacs = Array.from({ length: 14 }, (_, i) => `PAC-${100 + i}`);
+  const profs = ['P1', 'P2', 'P3', 'P9'] as const;
   const DE = {
     P1: ['Cardiología', 1, 'C1'],
     P2: ['Dermatología', 2, 'C1'],
@@ -58,25 +58,25 @@ function jornada(semilla: number) {
       e.falta(p, uno(['2026-09-16', '2026-09-17', '2026-10-05', '2026-12-16', '2026-12-17', '2026-06-01']));
   }
   for (let i = 0; i < 30; i++) {
-    const p = uno(profs),
-      [esp, box, centro] = DE[p];
+    const p = uno(profs);
+    const [esp, box, centro] = DE[p];
     try {
       e.cita(uno(pacs), hora(), uno(['agendada', 'confirmada']), { prof: p, esp, box, centro, dur: uno([15, 30, 60]) });
     } catch {
       /* box ocupado */
     }
   }
-  let ofertas: string[] = [],
-    n = { liberados: 0, aceptadas: 0, ofertas: 0, anuladas: 0, agotados: 0, ingresos: 0 };
+  let ofertas: string[] = [];
+  let n = { liberados: 0, aceptadas: 0, ofertas: 0, anuladas: 0, agotados: 0, ingresos: 0 };
 
   for (let paso = 0; paso < 90; paso++) {
-    const citas = todas('SELECT * FROM citas WHERE anulada = 0'),
-      cupos = todas(
-        'SELECT k.*, c.fecha, c.hora, c.inicio, c.dur, c.esp, c.centro, c.box FROM cupos k JOIN citas c ON c.id = k.cita',
-      );
-    const que = r(),
-      ahora = s.ahora(),
-      c = uno(citas);
+    const citas = todas('SELECT * FROM citas WHERE anulada = 0');
+    const cupos = todas(
+      'SELECT k.*, c.fecha, c.hora, c.inicio, c.dur, c.esp, c.centro, c.box FROM cupos k JOIN citas c ON c.id = k.cita',
+    );
+    const que = r();
+    const ahora = s.ahora();
+    const c = uno(citas);
     try {
       if (que < 0.35) {
         const nuevo = uno([
@@ -88,8 +88,8 @@ function jornada(semilla: number) {
           'cancelada',
           'no_asistio',
         ] as const);
-        let ok = true,
-          cupo: unknown = null;
+        let ok = true;
+        let cupo: unknown = null;
         try {
           cupo = s.cambiarEstado(c.id, nuevo, 'S1').cupo;
         } catch (x) {
@@ -118,8 +118,8 @@ function jornada(semilla: number) {
           k.id,
         ).map(x => x.pac);
         expect(s.candidatos(k.id).aptos.map(p => p.pac)).toEqual(orden);
-        const pac = r() < 0.8 ? (orden[0] ?? 'PAC-100') : uno(pacs),
-          resp = uno(['Aceptó', 'Rechazó', 'No contestó'] as const);
+        const pac = r() < 0.8 ? (orden[0] ?? 'PAC-100') : uno(pacs);
+        const resp = uno(['Aceptó', 'Rechazó', 'No contestó'] as const);
         let ok = true;
         let sig: unknown;
         try {
@@ -143,21 +143,21 @@ function jornada(semilla: number) {
       } else if (que < 0.86) s.mover(c.id, hora(), uno(profs), 'S1', uno([HOY, '2026-12-17']));
       else if (que < 0.92) {
         // A mano, un cupo solo se ocupa si la lista ya se agotó; y entonces deja de estar por ofrecer.
-        const antes = new Map(cupos.map(k => [k.id, s.candidatos(k.id).aptos.length])),
-          pac = uno(pacs),
-          libre = r() < 0.6 ? cupos.find(k => !k.tomado_por && k.inicio > ahora && !antes.get(k.id)) : undefined,
-          { id, esp, centro } = s.agendar(
-            {
-              pac,
-              fecha: libre?.fecha ?? HOY,
-              hora: libre?.hora ?? hora(),
-              dur: libre?.dur ?? uno([15, 30, 60]),
-              prof: libre
-                ? profs.find(p => DE[p][0] === libre.esp && DE[p][1] === libre.box && DE[p][2] === libre.centro)!
-                : uno(profs),
-            },
-            'S1',
-          );
+        const antes = new Map(cupos.map(k => [k.id, s.candidatos(k.id).aptos.length]));
+        const pac = uno(pacs);
+        const libre = r() < 0.6 ? cupos.find(k => !k.tomado_por && k.inicio > ahora && !antes.get(k.id)) : undefined;
+        const { id, esp, centro } = s.agendar(
+          {
+            pac,
+            fecha: libre?.fecha ?? HOY,
+            hora: libre?.hora ?? hora(),
+            dur: libre?.dur ?? uno([15, 30, 60]),
+            prof: libre
+              ? profs.find(p => DE[p][0] === libre.esp && DE[p][1] === libre.box && DE[p][2] === libre.centro)!
+              : uno(profs),
+          },
+          'S1',
+        );
         expect(s.espera().some(p => p.pac === pac && p.esp === esp && p.centro === centro)).toBe(false);
         for (const k of todas('SELECT id FROM cupos WHERE tomado_por = ?', id)) {
           expect(antes.get(k.id)).toBe(0);
@@ -165,19 +165,19 @@ function jornada(semilla: number) {
         }
       } else if (que < 0.94) {
         const d = {
-            pac: uno(pacs),
-            esp: uno(['Cardiología', 'Dermatología']),
-            prio: uno(['Alta', 'Media', 'Baja'] as const),
-            centro: uno(['C1', 'C2']),
-          },
-          antes = s.espera();
+          pac: uno(pacs),
+          esp: uno(['Cardiología', 'Dermatología']),
+          prio: uno(['Alta', 'Media', 'Baja'] as const),
+          centro: uno(['C1', 'C2']),
+        };
+        const antes = s.espera();
         const p = s.esperar(d, 'S1');
         n.ingresos++;
         expect(p.desde).toBe(new Date(Math.floor(ahora / 1440) * 864e5).toISOString().slice(0, 10));
         expect(s.espera().filter(x => x.id !== p.id)).toEqual(antes);
       } else if (que < 0.95) {
-        const p = uno(pacs),
-          f = s.inasistencias()[p];
+        const p = uno(pacs);
+        const f = s.inasistencias()[p];
         if (f) s.anularInasistencia(p, uno(f), 'Error al ingresar', 'S1');
       } else s.reloj(false, ahora + Math.floor(r() * 40));
     } catch (x) {
@@ -207,15 +207,15 @@ function jornada(semilla: number) {
     ofertas = ahoraOfertas; // R5
   }
   // R7, contado fila por fila. Se descuenta lo corregido; las de hoy pueden estar en las dos fuentes.
-  const hoy = Math.floor(s.ahora() / 1440),
-    dias = (f: string) => Date.parse(f) / 864e5;
+  const hoy = Math.floor(s.ahora() / 1440);
+  const dias = (f: string) => Date.parse(f) / 864e5;
   for (const c of s.agenda({})) {
-    const cuenta = new Map<string, [number, number, number]>(),
-      mas = (f: string, i: number) => {
-        const x = cuenta.get(f) ?? [0, 0, 0];
-        x[i]!++;
-        cuenta.set(f, x as never);
-      };
+    const cuenta = new Map<string, [number, number, number]>();
+    const mas = (f: string, i: number) => {
+      const x = cuenta.get(f) ?? [0, 0, 0];
+      x[i]!++;
+      cuenta.set(f, x as never);
+    };
     for (const x of todas("SELECT fecha FROM historial WHERE pac = ? AND estado = 'no_asistio'", c.pac))
       mas(x.fecha, 0);
     for (const x of todas("SELECT fecha FROM citas WHERE pac = ? AND estado = 'no_asistio' AND anulada = 0", c.pac))
@@ -254,10 +254,10 @@ describe('Jornadas al azar', () => {
 
 describe('Varios procesos sobre la misma base', () => {
   it('cuatro procesos responden a la vez por los mismos cupos: cada cupo se toma una vez y nadie queda con dos citas a la misma hora', async () => {
-    const ruta = join(mkdtempSync(join(tmpdir(), 'cupos-')), 'x.db'),
-      db = abrir(ruta),
-      s = new Servicio(db),
-      CUPOS = 12;
+    const ruta = join(mkdtempSync(join(tmpdir(), 'cupos-')), 'x.db');
+    const db = abrir(ruta);
+    const s = new Servicio(db);
+    const CUPOS = 12;
     db.exec(
       `INSERT INTO centros VALUES ('C1','Norte'); INSERT INTO ajustes VALUES ('base','${INICIO + 480}'),('corre','0'),('real','0')`,
     );

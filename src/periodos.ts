@@ -42,8 +42,8 @@ const semanaDe = (f: string) => (new Date(dia(f) * 864e5).getUTCDay() + 6) % 7;
 
 /** Las citas registradas como filas, con los mismos criterios que los indicadores del día. Un cupo liberado para otro día cuenta hoy: ya ocurrió. */
 export function filasDe(d: Datos): Fila[] {
-  const conCupo = new Set(d.cupos.map(k => k.cita)),
-    r: Fila[] = [];
+  const conCupo = new Set(d.cupos.map(k => k.cita));
+  const r: Fila[] = [];
   const fila = (c: { fecha: string; hora: string; centro: string; esp: string }) => {
     const f: Fila = {
       ...vacia(),
@@ -83,20 +83,20 @@ export function filasDe(d: Datos): Fila[] {
 
 /** Un momento se nombra solo si supera con claridad lo esperable por azar: 3 desviaciones sobre el promedio. Primero se busca una casilla; si no, una hora de todos los días; si no, un día. */
 export function critico(calor: Record<string, { citas: number }>) {
-  const l = Object.entries(calor).map(([k, c]) => ({ d: +k.split('-')[0]!, h: +k.split('-')[1]!, n: c.citas })),
-    total = l.reduce((a, x) => a + x.n, 0);
+  const l = Object.entries(calor).map(([k, c]) => ({ d: +k.split('-')[0]!, h: +k.split('-')[1]!, n: c.citas }));
+  const total = l.reduce((a, x) => a + x.n, 0);
   if (total < 100) return { tipo: 'faltan' as const };
-  const destaca = (n: number, m: number) => n > m + 3 * Math.sqrt(m),
-    mejor = l.reduce((a, x) => (x.n > a.n ? x : a));
+  const destaca = (n: number, m: number) => n > m + 3 * Math.sqrt(m);
+  const mejor = l.reduce((a, x) => (x.n > a.n ? x : a));
   if (destaca(mejor.n, total / l.length)) return { tipo: 'hora' as const, d: mejor.d, h: mejor.h };
   const horas = [...new Set(l.map(x => x.h))].map(h => ({
-      h,
-      n: l.filter(x => x.h === h).reduce((a, x) => a + x.n, 0),
-    })),
-    hora1 = horas.reduce((a, x) => (x.n > a.n ? x : a));
+    h,
+    n: l.filter(x => x.h === h).reduce((a, x) => a + x.n, 0),
+  }));
+  const hora1 = horas.reduce((a, x) => (x.n > a.n ? x : a));
   if (destaca(hora1.n, total / horas.length)) return { tipo: 'franja' as const, h: hora1.h };
-  const dias = [0, 1, 2, 3, 4].map(d => ({ d, n: l.filter(x => x.d === d).reduce((a, x) => a + x.n, 0) })),
-    dia1 = dias.reduce((a, x) => (x.n > a.n ? x : a));
+  const dias = [0, 1, 2, 3, 4].map(d => ({ d, n: l.filter(x => x.d === d).reduce((a, x) => a + x.n, 0) }));
+  const dia1 = dias.reduce((a, x) => (x.n > a.n ? x : a));
   return destaca(dia1.n, total / 5) ? { tipo: 'dia' as const, d: dia1.d } : { tipo: 'nada' as const };
 }
 
@@ -113,8 +113,8 @@ const habiles = (desde: string, hasta: string) => {
 };
 /** Fechas del período, del anterior y los puntos del gráfico. El anterior se corta en el mismo punto, para comparar lo mismo con lo mismo. */
 export function fechas(periodo: Periodo, hoy: string) {
-  const atras = (n: number) => habiles(fechaDe(dia(hoy) - n * 3 - 14), fechaDe(dia(hoy) - 1)).slice(-n),
-    un = (f: string): [string, string] => [f, f];
+  const atras = (n: number) => habiles(fechaDe(dia(hoy) - n * 3 - 14), fechaDe(dia(hoy) - 1)).slice(-n);
+  const un = (f: string): [string, string] => [f, f];
   if (periodo === 'hoy') {
     const [p = ''] = atras(1);
     return {
@@ -124,9 +124,9 @@ export function fechas(periodo: Periodo, hoy: string) {
     };
   }
   if (periodo === 'tres') {
-    const l = [...atras(5), hoy],
-      a = l.slice(3),
-      p = l.slice(0, 3);
+    const l = [...atras(5), hoy];
+    const a = l.slice(3);
+    const p = l.slice(0, 3);
     return {
       a: [a[0]!, hoy] as [string, string],
       p: [p[0]!, p[2]!] as [string, string],
@@ -146,18 +146,18 @@ export function fechas(periodo: Periodo, hoy: string) {
     };
   }
   if (periodo === 'mes') {
-    const ini = hoy.slice(0, 8) + '01',
-      finAntes = fechaDe(dia(ini) - 1),
-      a = habiles(ini, hoy),
-      p = habiles(finAntes.slice(0, 8) + '01', finAntes);
+    const ini = hoy.slice(0, 8) + '01';
+    const finAntes = fechaDe(dia(ini) - 1);
+    const a = habiles(ini, hoy);
+    const p = habiles(finAntes.slice(0, 8) + '01', finAntes);
     return {
       a: [ini, hoy] as [string, string],
       p: [p[0]!, p[Math.min(a.length, p.length) - 1]!] as [string, string],
       puntos: a.map((f, i): Punto => ({ t: f, a: un(f), p: un(p[i] ?? '') })),
     };
   }
-  const y = Number(hoy.slice(0, 4)),
-    antes = `${y - 1}${hoy.slice(4)}`;
+  const y = Number(hoy.slice(0, 4));
+  const antes = `${y - 1}${hoy.slice(4)}`;
   return {
     a: [`${y}-01-01`, hoy] as [string, string],
     p: [`${y - 1}-01-01`, antes] as [string, string],
@@ -176,31 +176,31 @@ export function comparar(
   espera: Espera[],
   ahoraEspera: Espera[],
 ) {
-  const f = fechas(periodo, hoy),
-    en = ([d, h]: [string, string], x: { fecha: string }) => x.fecha >= d && x.fecha <= h;
+  const f = fechas(periodo, hoy);
+  const en = ([d, h]: [string, string], x: { fecha: string }) => x.fecha >= d && x.fecha <= h;
   // El último día del período anterior se corta a esta misma hora.
-  const antes = filas.filter(x => en(f.p, x) && (x.fecha < f.p[1] || x.hora <= hora)),
-    actual = filas.filter(x => en(f.a, x));
+  const antes = filas.filter(x => en(f.p, x) && (x.fecha < f.p[1] || x.hora <= hora));
+  const actual = filas.filter(x => en(f.a, x));
   const prom = (l: Espera[]) => {
     const n = l.reduce((a, x) => a + x.personas, 0);
     return n ? Math.round(l.reduce((a, x) => a + x.dias * x.personas, 0) / n) : null;
   };
   const foto = (hasta: string, desde = '') => {
-    const l = espera.filter(x => x.fecha <= hasta && x.fecha >= desde),
-      u = l.reduce((m, x) => (x.fecha > m ? x.fecha : m), '');
+    const l = espera.filter(x => x.fecha <= hasta && x.fecha >= desde);
+    const u = l.reduce((m, x) => (x.fecha > m ? x.fecha : m), '');
     return prom(l.filter(x => x.fecha === u));
   };
   const porFecha = (l: Fila[]) => {
-      const m = new Map<string, Fila[]>();
-      for (const x of l) {
-        const k = m.get(x.fecha);
-        if (k) k.push(x);
-        else m.set(x.fecha, [x]);
-      }
-      return m;
-    },
-    A = porFecha(actual),
-    P = porFecha(filas.filter(x => x.fecha >= f.p[0] && x.fecha < f.a[0]));
+    const m = new Map<string, Fila[]>();
+    for (const x of l) {
+      const k = m.get(x.fecha);
+      if (k) k.push(x);
+      else m.set(x.fecha, [x]);
+    }
+    return m;
+  };
+  const A = porFecha(actual);
+  const P = porFecha(filas.filter(x => x.fecha >= f.p[0] && x.fecha < f.a[0]));
   const junta = (m: Map<string, Fila[]>, r: [string, string], h?: number) => {
     const s = vacia();
     for (const [k, l] of m)
@@ -210,8 +210,8 @@ export function comparar(
   };
   // En el gráfico, el período anterior va completo y el punto en curso se marca: un día a medias no es una mejora.
   const serie = f.puntos.map(q => {
-    const futuro = q.a[0] > hoy || (q.hora !== undefined && q.hora > +hora.slice(0, 2)),
-      sinAntes = !q.p[0] || antes.length === 0;
+    const futuro = q.a[0] > hoy || (q.hora !== undefined && q.hora > +hora.slice(0, 2));
+    const sinAntes = !q.p[0] || antes.length === 0;
     return {
       t: q.t,
       curso: !futuro && q.a[1] >= hoy && (q.hora === undefined || q.hora === +hora.slice(0, 2)),
@@ -222,8 +222,8 @@ export function comparar(
     };
   });
   // El mapa usa siempre los últimos 3 meses: en una semana cada casilla tendría uno o dos casos.
-  const calor: Record<string, { citas: number; perdido: number }> = {},
-    desde = fechaDe(dia(hoy) - MESES3);
+  const calor: Record<string, { citas: number; perdido: number }> = {};
+  const desde = fechaDe(dia(hoy) - MESES3);
   for (const x of filas)
     if (x.fecha >= desde && x.fecha <= hoy) {
       const c = (calor[`${semanaDe(x.fecha)}-${+x.hora.slice(0, 2)}`] ??= { citas: 0, perdido: 0 });

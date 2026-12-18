@@ -50,8 +50,8 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     }
   });
   it('CA1 y CA2: ofrecer muestra a PAC-022; si rechaza sigue PAC-014 y quedan las dos ofertas', async () => {
-    const { e, ids } = dia(),
-      p = await abrirPantalla(e, 'cupos');
+    const { e, ids } = dia();
+    const p = await abrirPantalla(e, 'cupos');
     expect(p.texto()).toContain('Llamar a PAC-022');
     await p.pulsar(b => b.dataset.resp === 'Rechazó');
     expect(p.texto()).toContain('Llamar a PAC-014');
@@ -61,8 +61,8 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     expect(e.servicio.cupo(ids.cupo).tomado).toBe('PAC-014');
   });
   it('anular una oferta desde el registro la devuelve a la fila sin borrarla', async () => {
-    const { e } = dia(),
-      p = await abrirPantalla(e, 'cupos');
+    const { e } = dia();
+    const p = await abrirPantalla(e, 'cupos');
     await p.pulsar(b => b.dataset.resp === 'No contestó');
     await p.ir('registro');
     await p.pulsar(b => 'anular' in b.dataset);
@@ -71,8 +71,8 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     expect(p.texto()).toContain('Llamar a PAC-022');
   });
   it('el selector muestra los seis estados y deja elegir solo los que R1 permite', async () => {
-    const { e, ids } = dia(),
-      p = await abrirPantalla(e, 'citas');
+    const { e, ids } = dia();
+    const p = await abrirPantalla(e, 'citas');
     await p.pulsar(b => b.dataset.menuE === String(ids.lejos));
     const l = p.botones().filter(b => b.dataset.id === String(ids.lejos) && b.dataset.estado && b.id === '');
     expect(l.map(b => b.dataset.estado)).toEqual([
@@ -87,8 +87,8 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     expect(p.texto()).toContain('No asistió Desde las 15:00');
   });
   it('llega alguien sin confirmar: un clic registra los dos pasos', async () => {
-    const { e, ids } = dia(),
-      p = await abrirPantalla(e, 'citas');
+    const { e, ids } = dia();
+    const p = await abrirPantalla(e, 'citas');
     await p.pulsar(b => b.dataset.menuE === String(ids.lejos));
     await p.pulsar(b => b.dataset.estado === 'llego' && b.id === '' && b.dataset.id === String(ids.lejos));
     expect(e.servicio.cita(ids.lejos).estado).toBe('llego');
@@ -98,8 +98,8 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     ]);
   });
   it('cancelar y no asistió piden confirmación: el primer clic no cambia nada', async () => {
-    const { e, ids } = dia(),
-      p = await abrirPantalla(e, 'citas');
+    const { e, ids } = dia();
+    const p = await abrirPantalla(e, 'citas');
     for (const [id, estado, texto] of [
       [ids.lejos, 'cancelada', '¿Canceló la cita?'],
       [ids.tarde, 'no_asistio', '¿No asistió?'],
@@ -120,23 +120,23 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     expect(e.servicio.cita(ids.tarde).estado).toBe('no_asistio');
   });
   it('en la lista hay un solo control de estado por cita, y solo los cupos libres llevan otro botón', async () => {
-    const { e, ids } = dia(),
-      p = await abrirPantalla(e, 'citas'),
-      tabla = p.html().split('<tbody>')[1]!.split('</tbody>')[0]!;
+    const { e, ids } = dia();
+    const p = await abrirPantalla(e, 'citas');
+    const tabla = p.html().split('<tbody>')[1]!.split('</tbody>')[0]!;
     expect(tabla).not.toContain('data-estado=');
     expect(tabla.split(`data-menu-e="${ids.tarde}"`)).toHaveLength(2);
     expect(tabla.match(/data-cupo-ver/g)).toHaveLength(1);
   });
   it('el buscador permite registrar la llegada sin cambiar de pantalla', async () => {
-    const { e, ids } = dia(),
-      p = await abrirPantalla(e);
+    const { e, ids } = dia();
+    const p = await abrirPantalla(e);
     await p.evaluar(`cambiar(${ids.tarde}, 'llego')`);
     expect(e.servicio.cita(ids.tarde).estado).toBe('llego');
     expect(p.evaluar('V.vista')).toBe('panel');
   });
   it('CA4: una cita atendida no ofrece ningún cambio de estado', async () => {
-    const { e, ids } = dia(),
-      p = await abrirPantalla(e, 'citas');
+    const { e, ids } = dia();
+    const p = await abrirPantalla(e, 'citas');
     p.evaluar('V.todas = true; pintar()');
     expect(p.texto()).toContain('PAC-001');
     expect(
@@ -154,9 +154,9 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     expect(p.texto()).toMatch(/PAC-052 Riesgo de inasistencia/);
   });
   it('el asistente muestra lo mismo que decide el servidor, y su botón lo hace', async () => {
-    const { e, ids } = dia(),
-      p = await abrirPantalla(e),
-      l = e.servicio.sugerencias('C1');
+    const { e, ids } = dia();
+    const p = await abrirPantalla(e);
+    const l = e.servicio.sugerencias('C1');
     expect(l.map(s => s.id)).toEqual([...p.evaluar('sugerencias().map(s => s.id)')]);
     expect(p.texto()).toContain('Ofrece el cupo de las 11:30 a PAC-022.');
     p.evaluar(`V.asis = sugerencias().findIndex(s => s.b === 'Reubicar'); pintar()`);
@@ -164,8 +164,8 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     expect(e.servicio.cita(ids.tarde).hora).toBe('10:30');
   });
   it('con 30 minutos o más de atraso propone la inasistencia, y pide confirmarla', async () => {
-    const { e, ids } = dia(),
-      p = await abrirPantalla(e);
+    const { e, ids } = dia();
+    const p = await abrirPantalla(e);
     p.evaluar(`V.asis = sugerencias().findIndex(s => s.b === 'No asistió'); pintar()`);
     expect(p.texto()).toContain('PAC-040 no llegó. Registra su inasistencia.');
     await p.pulsar(b => b.id === 'paso');
@@ -173,8 +173,8 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     expect(e.servicio.cita(ids.muyTarde).estado).toBe('confirmada');
   });
   it('agendar a mano: elige hora, agenda, y no deja usar el horario de un cupo libre', async () => {
-    const { e } = dia(),
-      p = await abrirPantalla(e, 'citas');
+    const { e } = dia();
+    const p = await abrirPantalla(e, 'citas');
     await p.pulsar(b => 'nueva' in b.dataset);
     p.evaluar(`Object.assign(V.nueva, { pac: '777', esp: 'Dermatología', todas: true }); pintar()`);
     await p.pulsar(b => b.dataset.nh?.startsWith('11:00') ?? false);
@@ -194,8 +194,8 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     expect(horas).not.toContain('11:30|P1');
   });
   it('si una regla impide la acción, se muestra el motivo y la pantalla queda al día', async () => {
-    const { e, ids } = dia(),
-      p = await abrirPantalla(e, 'cupos');
+    const { e, ids } = dia();
+    const p = await abrirPantalla(e, 'cupos');
     e.servicio.ofrecer(ids.cupo, 'PAC-022', 'Rechazó', 'S2');
     await p.pulsar(b => b.dataset.resp === 'Aceptó');
     expect(p.mensaje()).toContain('ahora corresponde llamar a PAC-014');
@@ -236,9 +236,9 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     expect(p.texto()).not.toContain('PAC-001');
   });
   it('la tarjeta del box y su línea de tiempo cuentan lo mismo: un cupo libre no es una cita', async () => {
-    const { e } = dia(),
-      p = await abrirPantalla(e, 'hoy'),
-      n = /(\d+ de \d+) atendidas?/;
+    const { e } = dia();
+    const p = await abrirPantalla(e, 'hoy');
+    const n = /(\d+ de \d+) atendidas?/;
     p.evaluar(`abrir('1')`);
     const hoja = p.html().split('class="hoja')[1]!;
     expect(n.exec(hoja)![1]).toBe('1 de 4');
@@ -288,8 +288,8 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     expect(p.texto()).not.toContain('PAC-038');
   });
   it('Jefatura: la cifra del período coincide con la API, y el informe no lleva pacientes', async () => {
-    const { e } = dia(),
-      p = await abrirPantalla(e, 'jasis');
+    const { e } = dia();
+    const p = await abrirPantalla(e, 'jasis');
     expect(p.evaluar('I().total.faltaron')).toBe(
       (await e.pedir('GET', '/comparacion?periodo=hoy')).json.total.faltaron,
     );
@@ -352,8 +352,8 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
     e.cupo();
     const p = await abrirPantalla(e, 'citas');
     p.evaluar('abrirNueva(); V.nueva.todas = true; repintarNueva(); pintar()');
-    const h = p.botones().filter(b => b.dataset.nh),
-      l = h.map(b => b.texto);
+    const h = p.botones().filter(b => b.dataset.nh);
+    const l = h.map(b => b.texto);
     expect(new Set(l).size).toBe(l.length);
     expect(h.map(b => b.dataset.nh)).toEqual(expect.arrayContaining(['11:00|P1', '14:30|P5']));
     expect(l).not.toContain('11:30 Box 1');
@@ -375,8 +375,8 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
   it('con la lista agotada, Ofrecer permite agendar el cupo a otra persona', async () => {
     const e = escenario();
     e.espera('PAC-022', 'Alta', '2026-11-28');
-    const k = e.cupo(),
-      p = await abrirPantalla(e, 'cupos');
+    const k = e.cupo();
+    const p = await abrirPantalla(e, 'cupos');
     expect(p.botones().some(b => b.id === 'dar-cupo')).toBe(false);
     e.servicio.ofrecer(k, 'PAC-022', 'Rechazó', 'S1');
     const q = await abrirPantalla(e, 'cupos');
@@ -552,12 +552,12 @@ describe('Pantallas: lo que se ve y lo que pasa al pulsar', () => {
           'cancelada',
           'S1',
         );
-    const p = await abrirPantalla(e, 'cupos'),
-      f = () =>
-        p
-          .botones()
-          .filter(b => b.id.startsWith('cu'))
-          .map(b => b.texto);
+    const p = await abrirPantalla(e, 'cupos');
+    const f = () =>
+      p
+        .botones()
+        .filter(b => b.id.startsWith('cu'))
+        .map(b => b.texto);
     expect(f()).toEqual([
       'Lun 21 09:00 Cardiología',
       'Lun 21 10:00 Cardiología',

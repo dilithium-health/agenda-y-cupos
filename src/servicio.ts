@@ -167,11 +167,11 @@ export class Servicio {
   }
   /** Las citas de la agenda a las que corresponde cada corrección. */
   private sinEfecto(citas: Cita[]) {
-    const faltan = this.corregidas(),
-      r = new Set<number>();
+    const faltan = this.corregidas();
+    const r = new Set<number>();
     for (const c of citas) {
-      const k = c.pac + c.fecha,
-        n = faltan.get(k) ?? 0;
+      const k = c.pac + c.fecha;
+      const n = faltan.get(k) ?? 0;
       if (c.estado === 'no_asistio' && n) {
         r.add(c.id);
         faltan.set(k, n - 1);
@@ -203,8 +203,8 @@ export class Servicio {
   /** Dos faltas el mismo día son dos. Si un día está en la agenda y en el historial, son las mismas citas: manda la fuente que trae más. */
   inasistencias(): Record<string, string[]> {
     // Sin prototipo: un código de paciente como "__proto__" en los datos no rompe nada.
-    const r: Record<string, string[]> = Object.create(null),
-      no = this.corregidas();
+    const r: Record<string, string[]> = Object.create(null);
+    const no = this.corregidas();
     const q = `SELECT pac, fecha, MAX(n) AS n FROM (SELECT pac, fecha, COUNT(*) AS n FROM historial WHERE estado = 'no_asistio' GROUP BY pac, fecha
       UNION ALL SELECT pac, fecha, COUNT(*) FROM citas WHERE estado = 'no_asistio' AND anulada = 0 GROUP BY pac, fecha) GROUP BY pac, fecha ORDER BY fecha`;
     for (const f of this.db.prepare(q).all() as { pac: string; fecha: string; n: number }[])
@@ -213,18 +213,18 @@ export class Servicio {
   }
   /** La oferta que espera respuesta en cada cupo abierto: a quién le toca y desde cuándo. Se calcula, no se guarda: solo queda fija al responder. */
   enCurso() {
-    const ahora = this.ahora(),
-      espera = this.espera(),
-      citas = this.citas(),
-      ofertas = this.ofertas();
+    const ahora = this.ahora();
+    const espera = this.espera();
+    const citas = this.citas();
+    const ofertas = this.ofertas();
     const libre = new Map(
       (this.db.prepare('SELECT id, liberado FROM cupos').all() as Liberado[]).map(k => [k.id, k.liberado]),
     );
     return this.cupos()
       .filter(k => !k.tomado && momento(k) > ahora)
       .flatMap(k => {
-        const toca = filaPara(k, espera, citas, ofertas).aptos[0],
-          previas = ofertas.filter(o => o.cupo === k.id).map(o => o.anulada?.momento ?? o.momento);
+        const toca = filaPara(k, espera, citas, ofertas).aptos[0];
+        const previas = ofertas.filter(o => o.cupo === k.id).map(o => o.anulada?.momento ?? o.momento);
         return toca
           ? [
               {
@@ -242,8 +242,9 @@ export class Servicio {
   }
   /** Lo que la Norma N°231 dice de cada dato que se usa: código y nombre oficial. */
   norma() {
-    const t = <T>(q: string) => this.db.prepare(q).all() as T[],
-      par = (l: { k: string; codigo: string; oficial: string }[]) => Object.fromEntries(l.map(({ k, ...x }) => [k, x]));
+    const t = <T>(q: string) => this.db.prepare(q).all() as T[];
+    const par = (l: { k: string; codigo: string; oficial: string }[]) =>
+      Object.fromEntries(l.map(({ k, ...x }) => [k, x]));
     return {
       especialidades: par(
         t(
@@ -272,9 +273,9 @@ export class Servicio {
   }
   /** El historial del paquete, resumido: por persona y por mes. */
   asistencias() {
-    const t = <T>(q: string) => this.db.prepare(q).all() as T[],
-      cuenta =
-        "SUM(estado = 'asistio') AS asistio, SUM(estado = 'no_asistio') AS falto, SUM(estado = 'cancelada') AS cancelo";
+    const t = <T>(q: string) => this.db.prepare(q).all() as T[];
+    const cuenta =
+      "SUM(estado = 'asistio') AS asistio, SUM(estado = 'no_asistio') AS falto, SUM(estado = 'cancelada') AS cancelo";
     type C = { k: string; asistio: number; falto: number; cancelo: number };
     return {
       personas: Object.fromEntries(
@@ -287,9 +288,9 @@ export class Servicio {
     return filaPara(this.cupo(idCupo), this.espera(), this.citas(), this.ofertas());
   }
   agenda(f: { fecha?: string; centro?: string; profesional?: string }) {
-    const faltas = this.inasistencias(),
-      hoy = aFecha(this.ahora()),
-      { especialidades: n } = this.norma();
+    const faltas = this.inasistencias();
+    const hoy = aFecha(this.ahora());
+    const { especialidades: n } = this.norma();
     return this.citas()
       .filter(
         c =>
@@ -327,8 +328,8 @@ export class Servicio {
     return indicadores(this.datos(), centro);
   }
   private datos(): Datos {
-    const ahora = this.ahora(),
-      citas = this.citas();
+    const ahora = this.ahora();
+    const citas = this.citas();
     return {
       ahora,
       hoy: aFecha(ahora),
@@ -342,10 +343,10 @@ export class Servicio {
   }
   /** Un período frente al anterior. Los días anteriores a la primera cita registrada salen del historial. */
   comparar(periodo: Periodo, centro = '') {
-    const d = this.datos(),
-      f = fechas(periodo, d.hoy),
-      mio = (x: { centro: string }) => !centro || x.centro === centro,
-      primera = d.citas[0]?.fecha ?? d.hoy;
+    const d = this.datos();
+    const f = fechas(periodo, d.hoy);
+    const mio = (x: { centro: string }) => !centro || x.centro === centro;
+    const primera = d.citas[0]?.fecha ?? d.hoy;
     const antiguas = this.db
       .prepare('SELECT * FROM historico WHERE fecha >= ? AND fecha < ? AND fecha <= ?')
       .all(
@@ -358,8 +359,8 @@ export class Servicio {
       .all(f.p[0] || d.hoy, primera) as Espera[];
     const grupos = new Map<string, Espera & { total: number }>();
     for (const p of d.espera.filter(mio)) {
-      const k = p.centro + p.esp,
-        g = grupos.get(k) ?? { fecha: d.hoy, centro: p.centro, esp: p.esp, personas: 0, dias: 0, total: 0 };
+      const k = p.centro + p.esp;
+      const g = grupos.get(k) ?? { fecha: d.hoy, centro: p.centro, esp: p.esp, personas: 0, dias: 0, total: 0 };
       g.personas++;
       g.total += dia(d.hoy) - dia(p.desde);
       g.dias = g.total / g.personas;
@@ -417,8 +418,8 @@ export class Servicio {
   /** Lleva la cita hasta un estado pasando por los intermedios. Cada paso queda en el registro; si uno falla, no se guarda ninguno. */
   avanzar(id: number, hasta: Estado, quien: string) {
     return this.hacer(() => {
-      const c = this.cita(id),
-        pasos = camino(c.estado, hasta);
+      const c = this.cita(id);
+      const pasos = camino(c.estado, hasta);
       if (!pasos.length)
         throw new ReglaRota(
           `No se puede pasar de ${ESTADOS[c.estado].toLowerCase()} a ${ESTADOS[hasta].toLowerCase()}`,
@@ -428,8 +429,8 @@ export class Servicio {
   }
   cambiarEstado(id: number, nuevo: Estado, quien: string) {
     return this.hacer(() => {
-      const c = this.cita(id),
-        ahora = this.ahora();
+      const c = this.cita(id);
+      const ahora = this.ahora();
       if (!puedeCambiar(c, nuevo))
         throw new ReglaRota(
           `No se puede pasar de ${ESTADOS[c.estado].toLowerCase()} a ${ESTADOS[nuevo].toLowerCase()}`,
@@ -455,8 +456,8 @@ export class Servicio {
   /** Registra la respuesta de quien corresponde llamar. Si la lista cambió mientras tanto, se rechaza. */
   ofrecer(idCupo: number, pac: string, resp: Respuesta, quien: string) {
     return this.hacer(() => {
-      const cupo = this.cupo(idCupo),
-        ahora = this.ahora();
+      const cupo = this.cupo(idCupo);
+      const ahora = this.ahora();
       if (cupo.tomado) throw new ReglaRota(`Este cupo ya lo tomó ${cupo.tomado}`);
       if (momento(cupo) <= ahora) throw new ReglaRota('Este cupo ya venció');
       const primero = this.candidatos(idCupo).aptos[0] as (Persona & { id: number }) | undefined;
@@ -534,8 +535,8 @@ export class Servicio {
 
   /** Lo que debe cumplir todo horario elegido a mano, sea para mover o para agendar. */
   private exigirLibre(nueva: Cita, reservados: Cupo[] = this.cupos()) {
-    const ahora = this.ahora(),
-      citas = this.citas();
+    const ahora = this.ahora();
+    const citas = this.citas();
     if (Number.isNaN(dia(nueva.fecha)) || momento(nueva) <= ahora) throw new ReglaRota('Ese horario ya pasó');
     if (muyLejos(nueva.fecha, ahora)) throw new ReglaRota('Solo se agenda hasta un año adelante');
     const fuera = fueraDeHorario(nueva);
@@ -563,8 +564,8 @@ export class Servicio {
   /** Extra, fuera del enunciado: mueve una cita pendiente a otro horario libre de la misma especialidad y centro. */
   mover(id: number, hora: string, prof: string, quien: string, fecha?: string) {
     return this.hacer(() => {
-      const c = this.cita(id),
-        profesional = this.profesional(prof);
+      const c = this.cita(id);
+      const profesional = this.profesional(prof);
       if (!profesional || profesional.esp !== c.esp || profesional.centro !== c.centro)
         throw new ReglaRota('Debe ser la misma especialidad y el mismo centro');
       if (c.estado !== 'agendada' && c.estado !== 'confirmada') throw new ReglaRota('Solo se mueven citas pendientes');
@@ -596,8 +597,8 @@ export class Servicio {
   }
   /** ¿Ya tiene hora? Una cita de esa especialidad en ese centro, agendada o confirmada y por venir, o para la que hoy ya llegó. */
   private citaPendiente(pac: string, esp: string, centro: string, menos = 0) {
-    const ahora = this.ahora(),
-      hoy = aFecha(ahora);
+    const ahora = this.ahora();
+    const hoy = aFecha(ahora);
     return this.citas().find(
       c =>
         c.id !== menos &&
@@ -710,8 +711,8 @@ export class Servicio {
   /** El número no se copia al registro: solo queda que cambió, cuándo y por quién. */
   ponerTelefono(pac: string, texto: string, quien: string) {
     return this.hacer(() => {
-      const f = celular(texto),
-        antes = this.telefono(pac);
+      const f = celular(texto);
+      const antes = this.telefono(pac);
       if (f === null) throw new ReglaRota('Escribe un celular de 9 dígitos, por ejemplo 9 0000 0052');
       if (f === antes) return f;
       this.db
@@ -829,20 +830,20 @@ export class Servicio {
   /** Envío a mano, a quienes eligió la secretaria. Funciona aunque lo automático esté apagado. Quien ya lo recibió se salta. */
   enviarAvisos(ids: number[], quien: string) {
     return this.hacer(() => {
-      const { enviados } = this.avisos(),
-        ya = new Set(enviados.map(a => `${a.cita}|${a.inicio}|${a.pac}`)),
-        listos: string[] = [],
-        saltados: { pac: string; motivo: string }[] = [];
+      const { enviados } = this.avisos();
+      const ya = new Set(enviados.map(a => `${a.cita}|${a.inicio}|${a.pac}`));
+      const listos: string[] = [];
+      const saltados: { pac: string; motivo: string }[] = [];
       for (const id of new Set(ids)) {
-        const c = this.cita(id),
-          motivo =
-            c.estado !== 'agendada' && c.estado !== 'confirmada'
-              ? 'la cita ya no está pendiente'
-              : momento(c) <= this.ahora()
-                ? 'la hora ya pasó'
-                : ya.has(`${c.id}|${momento(c)}|${c.pac}`)
-                  ? 'ya lo recibió'
-                  : null;
+        const c = this.cita(id);
+        const motivo =
+          c.estado !== 'agendada' && c.estado !== 'confirmada'
+            ? 'la cita ya no está pendiente'
+            : momento(c) <= this.ahora()
+              ? 'la hora ya pasó'
+              : ya.has(`${c.id}|${momento(c)}|${c.pac}`)
+                ? 'ya lo recibió'
+                : null;
         if (motivo) saltados.push({ pac: c.pac, motivo });
         else {
           this.registrarAviso(c, quien);
@@ -856,8 +857,8 @@ export class Servicio {
   avisarCitas() {
     const { activo, horas, enviados } = this.avisos();
     if (!activo) return 0;
-    const ahora = this.ahora(),
-      ya = new Set(enviados.map(a => `${a.cita}|${a.inicio}|${a.pac}`));
+    const ahora = this.ahora();
+    const ya = new Set(enviados.map(a => `${a.cita}|${a.inicio}|${a.pac}`));
     const l = this.citas().filter(c => tocaAvisar(c, horas, ahora) && !ya.has(`${c.id}|${momento(c)}|${c.pac}`));
     if (!l.length) return 0;
     this.hacer(() => {

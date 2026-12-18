@@ -86,18 +86,18 @@ describe('topes de la demo pública', () => {
     for (const h of ['0.0.0.0', '::', '192.168.1.5', 'demo.example', '127']) expect(esLocal(h), h).toBe(false);
   });
   it('sin una cabecera declarada, la dirección es la de la conexión: inventar X-Real-IP no cambia nada', async () => {
-    const a = app(false, limites({ ...t, cambiosTotal: 99 })),
-      post = async (ip: string) => (await pedir(a, 'POST', { ...JSON_, 'x-real-ip': ip })).status;
+    const a = app(false, limites({ ...t, cambiosTotal: 99 }));
+    const post = async (ip: string) => (await pedir(a, 'POST', { ...JSON_, 'x-real-ip': ip })).status;
     expect([await post('1'), await post('2'), await post('3')]).toEqual([200, 200, 429]);
   });
   it('detrás de un proxy vale el último valor de la cabecera, el que escribe el proxy', async () => {
-    const a = app(false, limites({ ...t, cambios: 1, cambiosTotal: 99 }, Date.now, cabeceraIp('x-real-ip'))),
-      post = async (ip: string) => (await pedir(a, 'POST', { ...JSON_, 'x-real-ip': ip })).status;
+    const a = app(false, limites({ ...t, cambios: 1, cambiosTotal: 99 }, Date.now, cabeceraIp('x-real-ip')));
+    const post = async (ip: string) => (await pedir(a, 'POST', { ...JSON_, 'x-real-ip': ip })).status;
     expect([await post('9.9.9.9, 2.2.2.2'), await post('2.2.2.2'), await post('3.3.3.3')]).toEqual([200, 429, 200]);
   });
   it('con demasiadas direcciones en un minuto, las nuevas comparten un tope y la memoria no crece', async () => {
-    const a = app(false, limites({ ...t, cambiosTotal: 99, direcciones: 2 }, Date.now, cabeceraIp('x-real-ip'))),
-      post = async (ip: string) => (await pedir(a, 'POST', { ...JSON_, 'x-real-ip': ip })).status;
+    const a = app(false, limites({ ...t, cambiosTotal: 99, direcciones: 2 }, Date.now, cabeceraIp('x-real-ip')));
+    const post = async (ip: string) => (await pedir(a, 'POST', { ...JSON_, 'x-real-ip': ip })).status;
     expect([
       await post('1'),
       await post('2'),
@@ -111,20 +111,20 @@ describe('topes de la demo pública', () => {
   it('limita por dirección y en total, y se renueva al minuto', async () => {
     let ahora = 0;
     const a = app(
-        false,
-        limites(t, () => ahora, cabeceraIp('x-real-ip')),
-      ),
-      post = async (ip: string) => (await pedir(a, 'POST', { ...JSON_, 'x-real-ip': ip })).status;
+      false,
+      limites(t, () => ahora, cabeceraIp('x-real-ip')),
+    );
+    const post = async (ip: string) => (await pedir(a, 'POST', { ...JSON_, 'x-real-ip': ip })).status;
     expect([await post('1'), await post('1'), await post('1')]).toEqual([200, 200, 429]);
     expect([await post('2'), await post('3')]).toEqual([200, 429]);
     ahora = 60_000;
     expect(await post('1')).toBe(200);
   });
   it('limita las pantallas abiertas y libera el lugar al cerrarlas', async () => {
-    const a = app(false, limites({ ...t, lecturas: 99 }, Date.now, cabeceraIp('x-real-ip'))),
-      k = new AbortController(),
-      abrir = async (ip: string, s?: AbortSignal) =>
-        (await pedir(a, 'GET', { 'x-real-ip': ip }, '/api/cambios', s)).status;
+    const a = app(false, limites({ ...t, lecturas: 99 }, Date.now, cabeceraIp('x-real-ip')));
+    const k = new AbortController();
+    const abrir = async (ip: string, s?: AbortSignal) =>
+      (await pedir(a, 'GET', { 'x-real-ip': ip }, '/api/cambios', s)).status;
     expect([await abrir('1', k.signal), await abrir('1'), await abrir('2'), await abrir('3')]).toEqual([
       200, 429, 200, 429,
     ]);
@@ -132,16 +132,16 @@ describe('topes de la demo pública', () => {
     expect(await abrir('3')).toBe(200);
   });
   it('vuelve a los datos originales a las 6 horas aunque alguien no pare de usarla', async () => {
-    let ahora = 0,
-      veces = 0;
+    let ahora = 0;
+    let veces = 0;
     const d = vueltaAlInicio(
-        30,
-        () => {
-          veces++;
-        },
-        () => ahora,
-      ),
-      a = app(false, d.anotar);
+      30,
+      () => {
+        veces++;
+      },
+      () => ahora,
+    );
+    const a = app(false, d.anotar);
     for (let h = 0; h < 6 * 6; h++) {
       await pedir(a, 'POST', JSON_);
       expect(d.revisar()).toBe(false);
@@ -153,8 +153,8 @@ describe('topes de la demo pública', () => {
 });
 describe('datos que podrían hacer daño', () => {
   it('no acepta código ni fórmulas en el nombre de quien registra', async () => {
-    const e = escenario(),
-      id = e.cita('PAC-001', '11:30');
+    const e = escenario();
+    const id = e.cita('PAC-001', '11:30');
     for (const quien of ['<img src=x>', '=1+1', '@x', '-x', 'a;b', 'a\nb'])
       expect((await e.pedir('POST', `/citas/${id}/estado`, { estado: 'confirmada', quien })).status).toBe(400);
     expect(
@@ -162,8 +162,8 @@ describe('datos que podrían hacer daño', () => {
     ).toBe(200);
   });
   it('no agenda a más de un año', async () => {
-    const e = escenario(),
-      c = { pac: 'PAC-001', hora: '11:30', duracion: 30, profesional: 'P1', quien: 'S1' };
+    const e = escenario();
+    const c = { pac: 'PAC-001', hora: '11:30', duracion: 30, profesional: 'P1', quien: 'S1' };
     expect((await e.pedir('POST', '/citas', { ...c, fecha: '9999-12-31' })).status).toBe(409);
     expect((await e.pedir('POST', '/citas', { ...c, fecha: '2027-12-16' })).status).toBe(201);
   });

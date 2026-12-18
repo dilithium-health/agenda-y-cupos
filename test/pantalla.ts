@@ -55,12 +55,12 @@ function elemento(datos: Record<string, unknown> = {}): any {
 }
 
 export async function abrirPantalla(e: ReturnType<typeof escenario>, vista = 'panel') {
-  const ids = new Map<string, any>(),
-    oyentes: Record<string, ((ev: unknown) => void)[]> = {},
-    pendientes = new Set<Promise<unknown>>();
-  const app = elemento(),
-    mensaje = elemento(),
-    red = elemento();
+  const ids = new Map<string, any>();
+  const oyentes: Record<string, ((ev: unknown) => void)[]> = {};
+  const pendientes = new Set<Promise<unknown>>();
+  const app = elemento();
+  const mensaje = elemento();
+  const red = elemento();
   ids.set('app', app);
   ids.set('mensaje', mensaje);
   ids.set('red', red);
@@ -140,11 +140,11 @@ export async function abrirPantalla(e: ReturnType<typeof escenario>, vista = 'pa
     }
   };
   await calma();
-  const html = () => (app.innerHTML + menu.innerHTML) as string,
-    texto = () =>
-      html()
-        .replace(/<[^>]+>/g, ' ')
-        .replace(/\s+/g, ' ');
+  const html = () => (app.innerHTML + menu.innerHTML) as string;
+  const texto = () =>
+    html()
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ');
   /** Los botones dibujados, con sus datos, tal como los recibe el manejador de clics. */
   const botones = () =>
     [...html().matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].map(([, atributos = '', dentro = '']) => {

@@ -18,8 +18,8 @@ function lineaFono(p) {
 // Un solo formulario abierto a la vez, debajo de lo que se corrige.
 function formulario(tipo, ref) {
   if (!V.edita || V.corr?.tipo !== tipo || V.corr.ref !== String(ref)) return '';
-  const x = tipo === 'espera' && E.espera.find(e => e.id === +ref),
-    campo = (id, t, h) => `<label for="${id}">${t}${h}</label>`;
+  const x = tipo === 'espera' && E.espera.find(e => e.id === +ref);
+  const campo = (id, t, h) => `<label for="${id}">${t}${h}</label>`;
   const que =
     tipo === 'codigo'
       ? campo(
@@ -66,12 +66,12 @@ document.addEventListener('submit', async ev => {
   const tipo = ev.target.dataset.form;
   if (!tipo) return;
   ev.preventDefault();
-  const p = V.pac,
-    ref = V.corr?.ref,
-    v = id => $(id)?.value.trim(),
-    base = { motivo: v('c-motivo'), quien: V.quien };
-  let r,
-    pac = p;
+  const p = V.pac;
+  const ref = V.corr?.ref;
+  const v = id => $(id)?.value.trim();
+  const base = { motivo: v('c-motivo'), quien: V.quien };
+  let r;
+  let pac = p;
   if (tipo === 'fono')
     r = await enviar(`pacientes/${p}/telefono`, { telefono: v('c-fono'), quien: V.quien }, 'PUT', true);
   else if (tipo === 'codigo') {
@@ -110,27 +110,27 @@ function clicFicha(b, d) {
 const tipoDe = c => E.norma.consultas[c.tipoConsulta]?.oficial || '';
 /** Quién es, tres respuestas rápidas y una sola línea de tiempo: lo que viene y lo que ya pasó. */
 function ficha(p) {
-  const citas = E.citas.filter(c => c.pac === p && !libre(c)),
-    espera = E.espera.filter(x => x.pac === p),
-    ofertas = E.ofertas.filter(o => o.pac === p),
-    n = faltas(p),
-    prox = citas.filter(c => pendiente(c) && c.fecha >= HOY).sort((a, b) => momento(a) - momento(b)),
-    lugar = x => enEspera(x.esp, x.centro).indexOf(x) + 1,
-    cuantos = x => enEspera(x.esp, x.centro).length,
-    h = E.asistencias.personas[p] || { asistio: 0, falto: 0, cancelo: 0 },
-    hubo = (...l) => citas.filter(c => l.includes(c.estado)).length,
-    fue = h.asistio + hubo('llego', 'atendida'),
-    no = h.falto + hubo('no_asistio'),
-    cancelo = h.cancelo + hubo('cancelada'),
-    centro = CENTROS[(prox[0] || citas[0] || espera[0])?.centro] || '',
-    id = E.norma.identificadores[citas[0]?.tipoId || '7']?.oficial || 'Paciente',
-    u = prox[0],
-    x0 = espera[0];
+  const citas = E.citas.filter(c => c.pac === p && !libre(c));
+  const espera = E.espera.filter(x => x.pac === p);
+  const ofertas = E.ofertas.filter(o => o.pac === p);
+  const n = faltas(p);
+  const prox = citas.filter(c => pendiente(c) && c.fecha >= HOY).sort((a, b) => momento(a) - momento(b));
+  const lugar = x => enEspera(x.esp, x.centro).indexOf(x) + 1;
+  const cuantos = x => enEspera(x.esp, x.centro).length;
+  const h = E.asistencias.personas[p] || { asistio: 0, falto: 0, cancelo: 0 };
+  const hubo = (...l) => citas.filter(c => l.includes(c.estado)).length;
+  const fue = h.asistio + hubo('llego', 'atendida');
+  const no = h.falto + hubo('no_asistio');
+  const cancelo = h.cancelo + hubo('cancelada');
+  const centro = CENTROS[(prox[0] || citas[0] || espera[0])?.centro] || '';
+  const id = E.norma.identificadores[citas[0]?.tipoId || '7']?.oficial || 'Paciente';
+  const u = prox[0];
+  const x0 = espera[0];
   const dato = (t, v, d, cl = '') => `<div class="${cl}"><dt>${t}</dt><dd>${v}</dd><p>${d}</p></div>`;
   const fila = (cuandoFue, que, detalle, lado, cl = '', form = '') =>
     `<li class="${cl}"><time>${cuandoFue}</time><i aria-hidden="true"></i><div><b>${que}</b>${detalle ? `<span>${detalle}</span>` : ''}</div>${lado}</li>${form}`;
-  const dCita = c => [`Box ${c.box}`, tipoDe(c).toLowerCase()].filter(Boolean).join(', '),
-    corr = (t, tipo, ref, si) => (V.edita ? lapiz(t, `data-corr="${tipo}|${ref}"`) : si);
+  const dCita = c => [`Box ${c.box}`, tipoDe(c).toLowerCase()].filter(Boolean).join(', ');
+  const corr = (t, tipo, ref, si) => (V.edita ? lapiz(t, `data-corr="${tipo}|${ref}"`) : si);
   const citaF = c =>
     fila(
       `${c.fecha === HOY ? 'Hoy' : diaDe(c.fecha).c}, ${c.hora}`,

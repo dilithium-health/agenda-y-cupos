@@ -48,22 +48,22 @@ export function esLocal(anfitrion: string) {
     return false;
   }
 }
-const LOCAL = /^(localhost|127(\.\d{1,3}){3}|\[::1\])(:\d+)?$/i,
-  sitio = (u: string) => {
-    try {
-      return new URL(u).host;
-    } catch {
-      return '';
-    }
-  };
+const LOCAL = /^(localhost|127(\.\d{1,3}){3}|\[::1\])(:\d+)?$/i;
+const sitio = (u: string) => {
+  try {
+    return new URL(u).host;
+  } catch {
+    return '';
+  }
+};
 const error = (c: Context, t: string, n: 403 | 415 | 429) => c.json({ error: t }, n);
 /** Otro sitio web, abierto en el mismo navegador, no puede registrar nada a nombre de quien usa la aplicación.
  * En un computador propio, además, solo se responde a direcciones locales. */
 export const mismoSitio =
   (soloLocal: boolean): MiddlewareHandler =>
   async (c, sigue) => {
-    const host = c.req.header('host') ?? '',
-      origen = c.req.header('origin');
+    const host = c.req.header('host') ?? '';
+    const origen = c.req.header('origin');
     if (soloLocal && !LOCAL.test(host)) return error(c, 'Dirección no permitida', 403);
     if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
       if (c.req.header('sec-fetch-site') === 'cross-site' || (origen !== undefined && sitio(origen) !== host))
@@ -106,24 +106,24 @@ export function limites(
   reloj: () => number = Date.now,
   direccion: Direccion = conexion,
 ): MiddlewareHandler {
-  let minuto = -1,
-    total = 0;
-  const usos = new Map<string, number>(),
-    canales = new Map<string, number>(),
-    conCanal = new WeakSet<object>();
+  let minuto = -1;
+  let total = 0;
+  const usos = new Map<string, number>();
+  const canales = new Map<string, number>();
+  const conCanal = new WeakSet<object>();
   let abiertos = 0;
   return async (c, sigue) => {
-    const ip = direccion(c),
-      m = Math.floor(reloj() / 60_000),
-      lee = c.req.method === 'GET' || c.req.method === 'HEAD';
+    const ip = direccion(c);
+    const m = Math.floor(reloj() / 60_000);
+    const lee = c.req.method === 'GET' || c.req.method === 'HEAD';
     if (m !== minuto) {
       minuto = m;
       total = 0;
       usos.clear();
     }
-    const tipo = lee ? 'l' : 'c',
-      k = usos.has(tipo + ip) || usos.size < (t.direcciones ?? MAX_DIRECCIONES) ? tipo + ip : tipo + 'otras',
-      n = (usos.get(k) ?? 0) + 1;
+    const tipo = lee ? 'l' : 'c';
+    const k = usos.has(tipo + ip) || usos.size < (t.direcciones ?? MAX_DIRECCIONES) ? tipo + ip : tipo + 'otras';
+    const n = (usos.get(k) ?? 0) + 1;
     usos.set(k, n);
     const basta = () => {
       c.header('Retry-After', '60');
@@ -143,8 +143,8 @@ export function limites(
       return;
     }
     // Un canal por conexión. Varios encadenados en la misma no avisan su cierre y ocuparían lugar para siempre.
-    const mios = canales.get(ip) ?? 0,
-      conexionTcp = (c.env as { incoming?: { socket?: object } } | undefined)?.incoming?.socket;
+    const mios = canales.get(ip) ?? 0;
+    const conexionTcp = (c.env as { incoming?: { socket?: object } } | undefined)?.incoming?.socket;
     if ((conexionTcp && conCanal.has(conexionTcp)) || mios >= t.canales || abiertos >= t.canalesTotal)
       return error(c, 'Hay demasiadas pantallas abiertas', 429);
     canales.set(ip, mios + 1);

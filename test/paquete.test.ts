@@ -6,8 +6,8 @@ import { importar, leerCsv, nombresCortos } from '../src/importar';
 import { dia, enMin, type Estado } from '../src/reglas';
 
 // Los casos oficiales, leídos de ejemplos_aceptacion.json: aquí no hay valores esperados escritos a mano.
-const RUTA = 'datos/paquete',
-  oficial = JSON.parse(readFileSync(`${RUTA}/ejemplos_aceptacion.json`, 'utf8'));
+const RUTA = 'datos/paquete';
+const oficial = JSON.parse(readFileSync(`${RUTA}/ejemplos_aceptacion.json`, 'utf8'));
 const minuto = (t: string) => dia(t.slice(0, 10)) * 1440 + enMin(t.slice(11));
 function cargar(hora = '2026-12-16 12:00') {
   const db = abrir(':memory:');
@@ -28,8 +28,8 @@ function cargar(hora = '2026-12-16 12:00') {
 }
 /** El cupo de CA1 con solo las personas del caso en espera. */
 async function casoUno() {
-  const e = cargar(),
-    { cupo, lista_espera } = oficial.CA1;
+  const e = cargar();
+  const { cupo, lista_espera } = oficial.CA1;
   e.db.exec('UPDATE espera SET activa = 0');
   for (const p of lista_espera)
     e.db
@@ -49,8 +49,8 @@ describe('Casos oficiales del paquete', () => {
     );
   });
   it('CA2: pasa a la siguiente y quedan registradas las ofertas esperadas', async () => {
-    const { pedir, k } = await casoUno(),
-      { ofertas, esperado_siguiente, esperado_ofertas_registradas } = oficial.CA2;
+    const { pedir, k } = await casoUno();
+    const { ofertas, esperado_siguiente, esperado_ofertas_registradas } = oficial.CA2;
     let siguiente;
     for (const o of ofertas)
       siguiente = (
@@ -66,25 +66,25 @@ describe('Casos oficiales del paquete', () => {
     );
   });
   it('CA3: cancelar tarde no libera el cupo', async () => {
-    const { cita_inicio, cancelada_en, esperado_cupo_liberado } = oficial.CA3,
-      e = cargar(cancelada_en),
-      cita = e.servicio.citas().find(c => `${c.fecha} ${c.hora}` === cita_inicio && c.estado !== 'cancelada')!,
-      r = await e.cancelar(cita.id);
+    const { cita_inicio, cancelada_en, esperado_cupo_liberado } = oficial.CA3;
+    const e = cargar(cancelada_en);
+    const cita = e.servicio.citas().find(c => `${c.fecha} ${c.hora}` === cita_inicio && c.estado !== 'cancelada')!;
+    const r = await e.cancelar(cita.id);
     expect(r.json.cita.estado).toBe('cancelada');
     expect(r.json.cupo !== null).toBe(esperado_cupo_liberado);
   });
   it('CA4: el cambio se rechaza', async () => {
-    const e = cargar(),
-      { estado_actual, intento, esperado } = oficial.CA4,
-      c = e.servicio.citas().find(c => c.estado === (estado_actual as Estado))!;
+    const e = cargar();
+    const { estado_actual, intento, esperado } = oficial.CA4;
+    const c = e.servicio.citas().find(c => c.estado === (estado_actual as Estado))!;
     expect((await e.pedir('POST', `/citas/${c.id}/estado`, { estado: intento, quien: 'S1' })).status === 409).toBe(
       esperado === 'rechazado',
     );
     expect(e.servicio.cita(c.id).estado).toBe(estado_actual);
   });
   it('CA5: la marca de riesgo sale en la agenda, con el historial del paquete', async () => {
-    const e = cargar(),
-      c5 = oficial.CA5;
+    const e = cargar();
+    const c5 = oficial.CA5;
     expect(e.servicio.inasistencias()[c5.paciente_id]).toEqual(c5.inasistencias_en_historial);
     const suyas = (await e.pedir('GET', `/agenda?fecha=${c5.fecha_referencia}`)).json.filter(
       (c: any) => c.pac === c5.paciente_id,
@@ -117,8 +117,8 @@ describe('Casos oficiales del paquete', () => {
 
 describe('Carga del paquete', () => {
   it('entra completo: citas, espera, historial, centros y canceladas a tiempo como cupos', () => {
-    const { db, servicio: s } = cargar(),
-      filas = (f: string) => readFileSync(`${RUTA}/${f}.csv`, 'utf8').trim().split(/\r?\n/).length - 1;
+    const { db, servicio: s } = cargar();
+    const filas = (f: string) => readFileSync(`${RUTA}/${f}.csv`, 'utf8').trim().split(/\r?\n/).length - 1;
     expect(s.citas()).toHaveLength(filas('agenda'));
     expect(s.espera()).toHaveLength(filas('lista_espera'));
     expect(db.prepare('SELECT COUNT(*) AS n FROM historial').get()).toEqual({ n: filas('historial_asistencia') });
@@ -133,8 +133,8 @@ describe('Carga del paquete', () => {
     expect(new Set(s.citas().map(c => c.box)).size).toBe(8);
   });
   it('los códigos de la Norma N°231 quedan con su nombre oficial', async () => {
-    const { db, servicio: s, pedir } = cargar(),
-      n = (await pedir('GET', '/norma')).json;
+    const { db, servicio: s, pedir } = cargar();
+    const n = (await pedir('GET', '/norma')).json;
     expect(
       Object.entries(n.especialidades)
         .map(([k, x]: any) => `${x.codigo} ${k}: ${x.oficial}`)
@@ -158,20 +158,20 @@ describe('Carga del paquete', () => {
     expect(db.prepare("SELECT COUNT(*) AS n FROM espera WHERE tipo_id <> '7'").get()).toEqual({ n: 0 });
   });
   it('se usa todo el historial: asistió, faltó y canceló', () => {
-    const { meses, personas } = cargar().servicio.asistencias(),
-      suma = (l: { asistio: number; falto: number; cancelo: number }[]) =>
-        l.reduce((a, m) => [a[0]! + m.asistio, a[1]! + m.falto, a[2]! + m.cancelo], [0, 0, 0]);
+    const { meses, personas } = cargar().servicio.asistencias();
+    const suma = (l: { asistio: number; falto: number; cancelo: number }[]) =>
+      l.reduce((a, m) => [a[0]! + m.asistio, a[1]! + m.falto, a[2]! + m.cancelo], [0, 0, 0]);
     expect(suma(meses)).toEqual([308, 51, 37]);
     expect(suma(Object.values(personas))).toEqual([308, 51, 37]);
   });
   it('cada cifra de Jefatura sale de los archivos: se cuenta aparte, directo de los CSV', () => {
-    const leer = (f: string) => leerCsv(readFileSync(`${RUTA}/${f}.csv`, 'utf8')),
-      agenda = leer('agenda'),
-      lista = leer('lista_espera'),
-      { servicio: s } = cargar(),
-      c = s.comparar('hoy'),
-      r = s.resumen(),
-      de = (l: Record<string, string>[], e: string) => l.filter(x => x.estado === e).length;
+    const leer = (f: string) => leerCsv(readFileSync(`${RUTA}/${f}.csv`, 'utf8'));
+    const agenda = leer('agenda');
+    const lista = leer('lista_espera');
+    const { servicio: s } = cargar();
+    const c = s.comparar('hoy');
+    const r = s.resumen();
+    const de = (l: Record<string, string>[], e: string) => l.filter(x => x.estado === e).length;
     const revisar = (
       t: {
         faltaron: number;

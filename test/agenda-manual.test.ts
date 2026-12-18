@@ -15,8 +15,8 @@ const nueva = (o = {}) => ({
 
 describe('Agendar a mano', () => {
   it('crea la cita agendada, con el box y la especialidad del profesional', async () => {
-    const e = escenario(),
-      r = await e.pedir('POST', '/citas', nueva());
+    const e = escenario();
+    const r = await e.pedir('POST', '/citas', nueva());
     expect(r).toMatchObject({
       status: 201,
       json: { pac: 'PAC-200', hora: '12:00', box: 1, esp: 'Cardiología', centro: 'C1', estado: 'agendada' },
@@ -53,8 +53,8 @@ describe('Agendar a mano', () => {
   it('cuando la lista se agotó, el cupo se agenda a otra persona y cuenta como recuperado', async () => {
     const e = escenario();
     e.listaDelEnunciado();
-    const k = e.cupo(),
-      dar = () => e.pedir('POST', '/citas', nueva({ hora: '11:30' }));
+    const k = e.cupo();
+    const dar = () => e.pedir('POST', '/citas', nueva({ hora: '11:30' }));
     let ultima = 0;
     for (const pac of ['PAC-022', 'PAC-014', 'PAC-031']) {
       expect((await dar()).status).toBe(409);
@@ -69,18 +69,18 @@ describe('Agendar a mano', () => {
   it('si alguien vuelve a poder tomar el cupo, la lista recupera su turno', async () => {
     const e = escenario();
     e.espera('PAC-022', 'Alta', '2026-11-28');
-    const k = e.cupo(),
-      { oferta } = e.servicio.ofrecer(k, 'PAC-022', 'No contestó', 'S1');
+    const k = e.cupo();
+    const { oferta } = e.servicio.ofrecer(k, 'PAC-022', 'No contestó', 'S1');
     e.servicio.anular(oferta, 'S1');
     expect((await e.pedir('POST', '/citas', nueva({ hora: '11:30' }))).json.error).toContain('lista de espera');
   });
   it('quien espera esa especialidad en ese centro sale de la lista al agendarla; sus otras esperas siguen', async () => {
-    const e = escenario(),
-      lista = () =>
-        e.servicio
-          .espera()
-          .map(p => `${p.pac} ${p.esp} ${p.centro}`)
-          .sort();
+    const e = escenario();
+    const lista = () =>
+      e.servicio
+        .espera()
+        .map(p => `${p.pac} ${p.esp} ${p.centro}`)
+        .sort();
     e.espera('PAC-200', 'Alta', '2026-11-28');
     e.espera('PAC-200', 'Media', '2026-11-28', 'C1', 'Dermatología');
     e.espera('PAC-200', 'Baja', '2026-11-28', 'C2');
@@ -88,12 +88,12 @@ describe('Agendar a mano', () => {
     expect(lista()).toEqual(['PAC-200 Cardiología C2', 'PAC-200 Dermatología C1']);
   });
   it('si la cita era de otra persona, al corregir el código la primera recupera su lugar y la segunda sale', async () => {
-    const e = escenario(),
-      lista = () =>
-        e.servicio
-          .espera()
-          .map(p => p.pac)
-          .sort();
+    const e = escenario();
+    const lista = () =>
+      e.servicio
+        .espera()
+        .map(p => p.pac)
+        .sort();
     e.espera('PAC-200', 'Alta', '2026-11-28');
     e.espera('PAC-201', 'Alta', '2026-12-01');
     const { json } = await e.pedir('POST', '/citas', nueva({ hora: '15:00' }));
@@ -104,9 +104,9 @@ describe('Agendar a mano', () => {
   it('quien pide hora hoy entra a la lista con la fecha de hoy y respeta el orden de R3', async () => {
     const e = escenario();
     e.listaDelEnunciado();
-    const k = e.cupo(),
-      entra = (pac: string, prioridad: string, mas = {}) =>
-        e.pedir('POST', '/espera', { pac, especialidad: 'Cardiología', prioridad, centro: 'C1', quien: 'S1', ...mas });
+    const k = e.cupo();
+    const entra = (pac: string, prioridad: string, mas = {}) =>
+      e.pedir('POST', '/espera', { pac, especialidad: 'Cardiología', prioridad, centro: 'C1', quien: 'S1', ...mas });
     expect(await entra('PAC-300', 'Alta')).toMatchObject({ status: 201, json: { desde: HOY } });
     await entra('PAC-301', 'Media');
     expect(e.servicio.candidatos(k).aptos.map(p => p.pac)).toEqual([
@@ -132,8 +132,8 @@ describe('Agendar a mano', () => {
 
 describe('Mover a mano', () => {
   it('cambia de hora, box y día, y conserva el estado', async () => {
-    const e = escenario(),
-      id = e.cita('PAC-001', '12:00', 'confirmada');
+    const e = escenario();
+    const id = e.cita('PAC-001', '12:00', 'confirmada');
     expect(
       (
         await e.pedir('POST', `/citas/${id}/horario`, {
@@ -162,14 +162,14 @@ it('cada horario que se propone lo acepta el servidor', () => {
   e.cupo('11:30');
   e.cita('PAC-001', '12:00', 'agendada', { dur: 60 });
   e.cita('PAC-200', '15:00', 'agendada', { prof: 'P2', box: 2 });
-  const P = e.servicio.estado().profesionales as never,
-    l = horariosLibres(
-      { id: -1, pac: 'PAC-200', fecha: HOY, dur: 30, esp: 'Cardiología', centro: 'C1' },
-      P,
-      e.servicio.citas(),
-      e.servicio.cupos(),
-      dia(HOY) * 1440 + enMin('10:15'),
-    );
+  const P = e.servicio.estado().profesionales as never;
+  const l = horariosLibres(
+    { id: -1, pac: 'PAC-200', fecha: HOY, dur: 30, esp: 'Cardiología', centro: 'C1' },
+    P,
+    e.servicio.citas(),
+    e.servicio.cupos(),
+    dia(HOY) * 1440 + enMin('10:15'),
+  );
   expect(l.filter(h => h.hora === '11:30').map(h => h.box)).toEqual([4]);
   expect(l.some(h => h.hora === '15:00' || h.hora === '13:00' || h.hora < '10:15')).toBe(false);
   for (const [i, h] of l.entries())
@@ -181,16 +181,16 @@ it('cada horario que se propone lo acepta el servidor', () => {
 });
 
 it('se agenda y se mueve a una fecha lejana; los días sin atención no proponen horarios', async () => {
-  const e = escenario(),
-    P = e.servicio.estado().profesionales as never,
-    libres = (fecha: string) =>
-      horariosLibres(
-        { id: -1, pac: 'PAC-200', fecha, dur: 30, esp: 'Cardiología', centro: 'C1' },
-        P,
-        e.servicio.citas(),
-        e.servicio.cupos(),
-        dia(HOY) * 1440 + enMin('10:15'),
-      ).length;
+  const e = escenario();
+  const P = e.servicio.estado().profesionales as never;
+  const libres = (fecha: string) =>
+    horariosLibres(
+      { id: -1, pac: 'PAC-200', fecha, dur: 30, esp: 'Cardiología', centro: 'C1' },
+      P,
+      e.servicio.citas(),
+      e.servicio.cupos(),
+      dia(HOY) * 1440 + enMin('10:15'),
+    ).length;
   const r = await e.pedir('POST', '/citas', nueva({ fecha: '2027-03-15', hora: '09:00' }));
   expect(r).toMatchObject({ status: 201, json: { fecha: '2027-03-15' } });
   expect(e.servicio.mover(r.json.id, '10:00', 'P3', 'S1', '2027-06-01')).toMatchObject({ fecha: '2027-06-01', box: 4 });

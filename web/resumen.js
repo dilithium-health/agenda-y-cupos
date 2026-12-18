@@ -1,10 +1,10 @@
 // Resumen del momento: se abre al tocar la esfera. Cada punto sale de la agenda y de las reglas; nada es texto generado.
 const suma = l => l.reduce((a, c) => a + c.dur, 0);
 function lecturas() {
-  const hoy = delDia(),
-    pend = hoy.filter(c => pendiente(c) && falta(c) >= 0),
-    r = [],
-    uno = sugerencias()[0];
+  const hoy = delDia();
+  const pend = hoy.filter(c => pendiente(c) && falta(c) >= 0);
+  const r = [];
+  const uno = sugerencias()[0];
   if (uno)
     r.push({
       t: 'Lo primero',
@@ -29,8 +29,8 @@ function lecturas() {
       b: 'Ver cita',
       a: `data-abrir="${x.id}"`,
     });
-  const prox = pend.filter(c => falta(c) <= 60),
-    sin = prox.filter(c => c.estado === 'agendada').length;
+  const prox = pend.filter(c => falta(c) <= 60);
+  const sin = prox.filter(c => c.estado === 'agendada').length;
   r.push({
     t: 'Próxima hora',
     f: prox.length ? `${prox.length === 1 ? 'Llega 1 persona' : `Llegan ${prox.length} personas`}.` : 'No llega nadie.',
@@ -72,13 +72,13 @@ function lecturas() {
   return r;
 }
 function balance() {
-  const l = E.citas.filter(c => c.centro === V.centro && c.fecha === HOY),
-    k = E.cupos.filter(k => k.centro === V.centro && k.fecha === HOY),
-    con = new Set(k.map(k => k.cita));
+  const l = E.citas.filter(c => c.centro === V.centro && c.fecha === HOY);
+  const k = E.cupos.filter(k => k.centro === V.centro && k.fecha === HOY);
+  const con = new Set(k.map(k => k.cita));
   const perdido =
-      suma(l.filter(c => c.estado === 'no_asistio' || (c.estado === 'cancelada' && !con.has(c.id)))) +
-      suma(k.filter(vencido)),
-    ganado = suma(k.filter(k => k.tomado));
+    suma(l.filter(c => c.estado === 'no_asistio' || (c.estado === 'cancelada' && !con.has(c.id)))) +
+    suma(k.filter(vencido));
+  const ganado = suma(k.filter(k => k.tomado));
   return `Hoy se han perdido ${perdido} min de consulta y se han recuperado ${ganado}.`;
 }
 const cuerpoResumen = () =>
@@ -128,21 +128,21 @@ document.addEventListener('pointerover', mirar);
 document.addEventListener('focusin', mirar);
 /** Cambia solo las palabras que cambiaron. Nada se vuelve a dibujar, y lo que se está por tocar no se mueve. */
 function ponerAlDia() {
-  const z = $('z-resumen'),
-    filas = [...z.querySelectorAll('.lect li')],
-    l = lecturas(),
-    texto = (e, t) => {
-      if (e.textContent !== t) e.textContent = t;
-    };
+  const z = $('z-resumen');
+  const filas = [...z.querySelectorAll('.lect li')];
+  const l = lecturas();
+  const texto = (e, t) => {
+    if (e.textContent !== t) e.textContent = t;
+  };
   if (q('.resu').classList.contains('entra') || z.querySelector('.lect li:hover, .lect :focus')) return;
   if (filas.length !== l.length) {
     z.innerHTML = cuerpoResumen();
     return;
   }
   l.forEach((x, i) => {
-    const f = filas[i],
-      b = f.querySelector('button'),
-      nuevo = document.createElement('div');
+    const f = filas[i];
+    const b = f.querySelector('button');
+    const nuevo = document.createElement('div');
     texto(f.querySelector('span'), x.t);
     texto(f.querySelector('b'), x.f);
     texto(f.querySelector('p'), x.d);

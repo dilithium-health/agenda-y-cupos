@@ -31,8 +31,8 @@ const vistas = () => {
 /** Muestra una ayuda si aún no se ha visto. Nunca impide usar la aplicación: si algo falla, no aparece. Devuelve si la mostró. */
 function ayuda(cual) {
   try {
-    const p = AYUDAS[cual],
-      e = p?.donde();
+    const p = AYUDAS[cual];
+    const e = p?.donde();
     if (!p || !e || GUIA.cual || vistas()[cual]) return false;
     localStorage.ayudas = JSON.stringify({ ...vistas(), [cual]: 1 });
     GUIA.cual = cual;
@@ -57,24 +57,24 @@ function cerrarGuia() {
 }
 /** Enmarca lo señalado y deja la nube debajo, encima o al lado, donde quepa. */
 function colocarGuia() {
-  const g = $('guia'),
-    e = AYUDAS[GUIA.cual]?.donde();
+  const g = $('guia');
+  const e = AYUDAS[GUIA.cual]?.donde();
   if (!g) return;
   if (!e) return cerrarGuia();
-  const r = e.getBoundingClientRect(),
-    m = 6,
-    luz = g.querySelector('.guia-luz'),
-    nube = g.querySelector('.guia-nube');
+  const r = e.getBoundingClientRect();
+  const m = 6;
+  const luz = g.querySelector('.guia-luz');
+  const nube = g.querySelector('.guia-nube');
   Object.assign(luz.style, {
     left: r.left - m + 'px',
     top: r.top - m + 'px',
     width: r.width + 2 * m + 'px',
     height: r.height + 2 * m + 'px',
   });
-  const a = nube.offsetWidth || 340,
-    h = nube.offsetHeight || 150,
-    abajo = r.bottom + 14 + h < innerHeight,
-    arriba = r.top - h - 14 >= 12;
+  const a = nube.offsetWidth || 340;
+  const h = nube.offsetHeight || 150;
+  const abajo = r.bottom + 14 + h < innerHeight;
+  const arriba = r.top - h - 14 >= 12;
   if (AYUDAS[GUIA.cual].lado && r.left - a - 14 >= 12) {
     nube.style.left = r.left - a - 14 + 'px';
     nube.style.top = r.bottom - h - 6 + 'px';

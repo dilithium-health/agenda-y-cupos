@@ -22,8 +22,8 @@ const CuerpoOferta = z.object({
   respuesta: z.enum(['Aceptó', 'Rechazó', 'No contestó']),
   quien,
 });
-const hora = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-  fecha = z.iso.date();
+const hora = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const fecha = z.iso.date();
 const CuerpoHorario = z.object({ fecha: fecha.optional(), hora, profesional: z.string().min(1), quien });
 const CuerpoCita = z.object({
   pac: z.string().regex(/^PAC-\d{3,6}$/),
@@ -33,8 +33,8 @@ const CuerpoCita = z.object({
   profesional: z.string().min(1),
   quien,
 });
-const codigo = z.string().regex(/^PAC-\d{3,6}$/),
-  motivo = z.enum(['Error al ingresar', 'Lo informó el paciente', 'Indicación clínica']);
+const codigo = z.string().regex(/^PAC-\d{3,6}$/);
+const motivo = z.enum(['Error al ingresar', 'Lo informó el paciente', 'Indicación clínica']);
 const CuerpoEspera = z.object({
   prioridad: z.enum(['Alta', 'Media', 'Baja']),
   especialidad: z.string().min(1).max(60),
@@ -53,14 +53,14 @@ const num = (t: string) => z.coerce.number().int().positive().parse(t);
 
 export function crearApi(db: DB, extra: { reiniciar?: () => void } = {}) {
   // Cada cambio avisa a todas las pantallas abiertas, para que dos secretarias vean lo mismo.
-  const oyentes = new Set<() => void>(),
-    servicio = new Servicio(db, () => oyentes.forEach(f => f()));
+  const oyentes = new Set<() => void>();
+  const servicio = new Servicio(db, () => oyentes.forEach(f => f()));
   const api = new Hono().basePath('/api');
 
   // Lo que más se pide. Se calcula una vez por cada cambio en la base o en la hora, y se reutiliza.
   // total_changes ve lo que escribe esta conexión; data_version, lo que escriba otro proceso sobre la misma base.
-  const cambiosEnLaBase = db.prepare('SELECT total_changes()').pluck(),
-    otrosProcesos = db.prepare('PRAGMA data_version').pluck();
+  const cambiosEnLaBase = db.prepare('SELECT total_changes()').pluck();
+  const otrosProcesos = db.prepare('PRAGMA data_version').pluck();
   let guardado = { clave: '', json: '' };
   api.get('/estado', c => {
     const clave = `${servicio.ahora()}|${servicio.corre()}|${cambiosEnLaBase.get()}|${otrosProcesos.get()}`;
@@ -157,9 +157,9 @@ export function crearApi(db: DB, extra: { reiniciar?: () => void } = {}) {
   );
   api.post('/reloj', async c => {
     const b = z
-        .union([z.object({ corre: z.boolean() }).strict(), z.object({ adelanta: z.literal(30) }).strict()])
-        .parse(await c.req.json()),
-      ahora = servicio.ahora();
+      .union([z.object({ corre: z.boolean() }).strict(), z.object({ adelanta: z.literal(30) }).strict()])
+      .parse(await c.req.json());
+    const ahora = servicio.ahora();
     const terminada = ahora >= finDelDia(ahora);
     if ('adelanta' in b) {
       // Salta media hora sin esperar, sin pasar de las 17:00. El reloj sigue andando o detenido, como estaba.

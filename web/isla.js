@@ -1,6 +1,6 @@
 // Filtros. Con pocas opciones, una cápsula que se estira; con más de 6, una lista que baja desde el mismo botón.
-const FILTROS = {},
-  MUCHAS = 6;
+const FILTROS = {};
+const MUCHAS = 6;
 /** Cada opción: [valor, texto del botón, nombre en la lista, especialidad]. */
 const filtro = (g, l, sel, et) => {
   FILTROS[g] = { l, sel, et };
@@ -105,8 +105,8 @@ function clicIsla(ev) {
     moverIsla(e, true);
     return true;
   }
-  const b = ev.target.closest('button'),
-    antes = e.querySelector('[aria-pressed=true]');
+  const b = ev.target.closest('button');
+  const antes = e.querySelector('[aria-pressed=true]');
   if (b && b !== antes) {
     antes.setAttribute('aria-pressed', 'false');
     b.setAttribute('aria-pressed', 'true');

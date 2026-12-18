@@ -91,8 +91,9 @@ describe('Una persona, una sola vez en cada lista', () => {
     expect(enLista(e, 'PAC-201')).toHaveLength(1);
   });
   it('si le corrigen el código a sus dos horas de la misma especialidad, recupera su lugar', () => {
-    const e = escenario(),
-      agenda = (h: string) => e.servicio.agendar({ pac: 'PAC-001', fecha: HOY, hora: h, dur: 30, prof: 'P1' }, 'S1').id;
+    const e = escenario();
+    const agenda = (h: string) =>
+      e.servicio.agendar({ pac: 'PAC-001', fecha: HOY, hora: h, dur: 30, prof: 'P1' }, 'S1').id;
     e.espera('PAC-001', 'Media', '2026-11-01');
     const [a, b] = [agenda('15:00'), agenda('16:00')];
     e.servicio.corregirCodigo(a, 'PAC-777', 'Error al ingresar', 'S1');
@@ -114,9 +115,9 @@ describe('Una persona, una sola vez en cada lista', () => {
     expect(enLista(e, 'PAC-022')).toMatchObject([{ prio: 'Alta', desde: '2026-11-28' }]);
   });
   it('quien ya llegó a su cita no espera esa especialidad: ni entra a la lista, ni sigue en ella', () => {
-    const e = escenario(),
-      hoy = e.cita('PAC-001', '14:00'),
-      esperar = (pac: string) => e.servicio.esperar({ pac, esp: 'Cardiología', prio: 'Alta', centro: 'C1' }, 'S1');
+    const e = escenario();
+    const hoy = e.cita('PAC-001', '14:00');
+    const esperar = (pac: string) => e.servicio.esperar({ pac, esp: 'Cardiología', prio: 'Alta', centro: 'C1' }, 'S1');
     e.servicio.avanzar(hoy, 'llego', 'S1');
     expect(() => esperar('PAC-001')).toThrow('ya tiene cita');
     const atrasada = e.cita('PAC-002', '10:30', 'confirmada', { prof: 'P3', box: 4 });
@@ -158,8 +159,8 @@ describe('Una persona, una sola vez en cada lista', () => {
     otra.close();
   }, 15_000);
   it('una base anterior con alguien dos veces en una lista no se abre, y dice cómo seguir', () => {
-    const ruta = join(mkdtempSync(join(tmpdir(), 'vieja-')), 'a.db'),
-      vieja = new Database(ruta);
+    const ruta = join(mkdtempSync(join(tmpdir(), 'vieja-')), 'a.db');
+    const vieja = new Database(ruta);
     vieja.exec(
       'CREATE TABLE espera (id INTEGER PRIMARY KEY, pac TEXT, esp TEXT, prio TEXT, desde TEXT, centro TEXT, activa INTEGER DEFAULT 1); ' +
         "INSERT INTO espera (pac,esp,prio,desde,centro) VALUES ('PAC-001','X','Alta','2026-12-01','C1'),('PAC-001','X','Baja','2026-12-02','C1')",
@@ -168,12 +169,12 @@ describe('Una persona, una sola vez en cada lista', () => {
     expect(() => abrir(ruta)).toThrow('npm run reiniciar');
   });
   it('el estado también ve lo que otro proceso escribe en la misma base', async () => {
-    const ruta = join(mkdtempSync(join(tmpdir(), 'dos-')), 'a.db'),
-      db = abrir(ruta);
+    const ruta = join(mkdtempSync(join(tmpdir(), 'dos-')), 'a.db');
+    const db = abrir(ruta);
     importar(db, 'datos/paquete', '2026-12-16 12:00');
-    const { api } = crearApi(db),
-      leer = async () => (await (await api.request('/api/estado')).json()).espera.length,
-      antes = await leer();
+    const { api } = crearApi(db);
+    const leer = async () => (await (await api.request('/api/estado')).json()).espera.length;
+    const antes = await leer();
     const otro = abrir(ruta);
     otro.prepare('UPDATE espera SET activa = 0 WHERE id = (SELECT MIN(id) FROM espera WHERE activa = 1)').run();
     otro.close();
@@ -182,8 +183,8 @@ describe('Una persona, una sola vez en cada lista', () => {
   it('lo que rechaza la propia base responde 409 con su motivo, no 500', async () => {
     const e = escenario();
     e.espera('PAC-001', 'Alta', '2026-12-01');
-    const hecha = e.cita('PAC-002', '09:00', 'atendida'),
-      { api } = crearApi(e.db);
+    const hecha = e.cita('PAC-002', '09:00', 'atendida');
+    const { api } = crearApi(e.db);
     api.get('/doble', () => {
       e.db
         .prepare("INSERT INTO espera (pac,esp,prio,desde,centro) VALUES ('PAC-001','Cardiología','Baja',?,'C1')")
@@ -207,16 +208,16 @@ describe('Una persona, una sola vez en cada lista', () => {
 
 describe('Estados, horas y fechas', () => {
   it('llegó y atendida se registran el día de la cita, aunque se llegue antes de la hora', () => {
-    const e = escenario(),
-      manana = e.cita('PAC-001', '12:00', 'agendada', { fecha: '2026-12-17' }),
-      hoy = e.cita('PAC-002', '12:00');
+    const e = escenario();
+    const manana = e.cita('PAC-001', '12:00', 'agendada', { fecha: '2026-12-17' });
+    const hoy = e.cita('PAC-002', '12:00');
     expect(() => e.servicio.avanzar(manana, 'atendida', 'S1')).toThrow('día de la cita');
     expect(e.servicio.cita(manana).estado).toBe('agendada');
     expect(e.servicio.avanzar(hoy, 'llego', 'S1').cita.estado).toBe('llego');
   });
   it('agendar y mover piden una hora futura, dentro del horario de atención', async () => {
-    const e = escenario(),
-      c = { pac: 'PAC-001', dur: 30, prof: 'P1' };
+    const e = escenario();
+    const c = { pac: 'PAC-001', dur: 30, prof: 'P1' };
     expect(() => e.servicio.agendar({ ...c, fecha: HOY, hora: '10:15' }, 'S1')).toThrow('ya pasó');
     expect(() => e.servicio.agendar({ ...c, fecha: '2026-12-19', hora: '10:00' }, 'S1')).toThrow('no atiende');
     expect(() => e.servicio.agendar({ ...c, fecha: '2026-12-25', hora: '10:00' }, 'S1')).toThrow('no atiende');
@@ -243,8 +244,8 @@ describe('Estados, horas y fechas', () => {
   it('la fecha de ingreso corregida no puede ser de hace más de cinco años', () => {
     const e = escenario();
     e.espera('PAC-002', 'Media', '2026-11-20');
-    const id = e.servicio.espera()[0]!.id,
-      d = { prio: 'Media' as const, esp: 'Cardiología' };
+    const id = e.servicio.espera()[0]!.id;
+    const d = { prio: 'Media' as const, esp: 'Cardiología' };
     for (const desde of ['0001-01-01', '1900-01-01', '2021-12-15'])
       expect(() => e.servicio.corregirEspera(id, { ...d, desde }, 'Error al ingresar', 'S1')).toThrow('cinco años');
     e.servicio.corregirEspera(id, { ...d, desde: '2021-12-16' }, 'Error al ingresar', 'S1');
@@ -259,8 +260,9 @@ describe('Estados, horas y fechas', () => {
     );
   });
   it('el reloj nunca pasa de las 17:00 de su día, aunque el servidor haya estado apagado o el reloj del equipo retroceda', () => {
-    const e = escenario('16:50'),
-      poner = (k: string, v: number) => e.db.prepare('UPDATE ajustes SET valor = ? WHERE clave = ?').run(String(v), k);
+    const e = escenario('16:50');
+    const poner = (k: string, v: number) =>
+      e.db.prepare('UPDATE ajustes SET valor = ? WHERE clave = ?').run(String(v), k);
     poner('corre', 1);
     poner('real', Date.now() - 5 * 3600_000);
     expect(e.servicio.ahora()).toBe(dia(HOY) * 1440 + 17 * 60);
@@ -268,10 +270,10 @@ describe('Estados, horas y fechas', () => {
     expect(e.servicio.ahora()).toBe(dia(HOY) * 1440 + enMin('16:50'));
   });
   it('el estado se calcula una vez por cada cambio, no en cada pedido', async () => {
-    const e = escenario(),
-      calcula = vi.spyOn(e.servicio, 'estado');
-    const a = await e.pedir('GET', '/estado'),
-      b = await e.pedir('GET', '/estado');
+    const e = escenario();
+    const calcula = vi.spyOn(e.servicio, 'estado');
+    const a = await e.pedir('GET', '/estado');
+    const b = await e.pedir('GET', '/estado');
     expect(calcula).toHaveBeenCalledTimes(1);
     expect(b.json).toEqual(a.json);
     e.cita('PAC-001', '15:00');
@@ -373,9 +375,9 @@ describe('Pantalla', () => {
     expect(p.evaluar("['2027-12-17', '2027-12-20'].map(f => !!bloqueado(f, 0))")).toEqual([false, true]);
   });
   it('la cita de otro día no ofrece llegó ni atendida, y dice desde cuándo', async () => {
-    const e = escenario(),
-      id = e.cita('PAC-001', '12:00', 'agendada', { fecha: '2026-12-17' }),
-      p = await abrirPantalla(e, 'citas');
+    const e = escenario();
+    const id = e.cita('PAC-001', '12:00', 'agendada', { fecha: '2026-12-17' });
+    const p = await abrirPantalla(e, 'citas');
     expect(p.evaluar(`acciones(cita(${id}))`)).not.toContain('llego');
     for (const x of ['llego', 'atendida', 'no_asistio'])
       expect(p.evaluar(`impide(cita(${id}), '${x}')`)).toBe('Desde el Jue 17');
@@ -393,10 +395,10 @@ describe('Pantalla', () => {
     e.listaDelEnunciado();
     const { oferta } = e.servicio.ofrecer(e.cupo(), 'PAC-022', 'Rechazó', 'S1');
     e.servicio.anular(oferta, 'S2');
-    const p = await abrirPantalla(e, 'registro'),
-      fila = String(p.evaluar('csvOfertas()'))
-        .split('\n')
-        .find(l => l.includes('Rechazó'))!;
+    const p = await abrirPantalla(e, 'registro');
+    const fila = String(p.evaluar('csvOfertas()'))
+      .split('\n')
+      .find(l => l.includes('Rechazó'))!;
     expect(fila.endsWith('"2026-12-16";"10:15";"S2"')).toBe(true);
     expect(p.evaluar("celda('=1+1')")).toBe('"\'=1+1"');
   });
@@ -412,11 +414,11 @@ describe('Pantalla', () => {
     const e = escenario('16:59');
     let veces = 0;
     const { api } = crearApi(e.db, {
-        reiniciar: () => {
-          veces++;
-        },
-      }),
-      pedir = async () => (await api.request('/api/reinicio', { method: 'POST' })).status;
+      reiniciar: () => {
+        veces++;
+      },
+    });
+    const pedir = async () => (await api.request('/api/reinicio', { method: 'POST' })).status;
     expect(await pedir()).toBe(409);
     e.servicio.reloj(false, e.servicio.ahora() + 1);
     expect(await pedir()).toBe(201);
@@ -447,20 +449,20 @@ describe('Pantalla', () => {
     const e = escenario();
     e.cita('PAC-052', '15:00');
     e.espera('PAC-052', 'Alta', '2026-12-01', 'C1', 'Dermatología');
-    const p = await abrirPantalla(e),
-      h = String(
-        p.evaluar(`(() => { const z = {}, antes = document.getElementById;
+    const p = await abrirPantalla(e);
+    const h = String(
+      p.evaluar(`(() => { const z = {}, antes = document.getElementById;
       document.getElementById = id => id === 'hallazgos' ? z : antes(id); hallazgos('052'); document.getElementById = antes; return z.innerHTML; })()`),
-      );
+    );
     expect(h).toContain('data-ficha="PAC-052"');
     expect(h).toContain('Espera Dermatología');
     expect(h).toContain('Cardiología, P1');
     expect(h).not.toContain('data-estado');
   });
   it('+30 min salta media hora, sin pasar de las 17:00 ni cambiar si el reloj anda', async () => {
-    const e = escenario('16:20'),
-      mas = () => e.pedir('POST', '/reloj', { adelanta: 30 }),
-      hora = () => e.servicio.ahora() % 1440;
+    const e = escenario('16:20');
+    const mas = () => e.pedir('POST', '/reloj', { adelanta: 30 });
+    const hora = () => e.servicio.ahora() % 1440;
     expect((await mas()).status).toBe(200);
     expect(hora()).toBe(16 * 60 + 50);
     expect(e.servicio.corre()).toBe(false);
@@ -471,8 +473,8 @@ describe('Pantalla', () => {
       expect((await e.pedir('POST', '/reloj', b)).status).toBe(400);
   });
   it('si el servidor rechaza el canal en vivo, la pantalla consulta y vuelve a pedirlo, sin decir que no hay conexión', async () => {
-    const e = escenario(),
-      p = await abrirPantalla(e);
+    const e = escenario();
+    const p = await abrirPantalla(e);
     p.evaluar(`var pedidos = [], canales = [], luego = []; { const f0 = fetch; fetch = (r, o) => { pedidos.push(r); return f0(r.split('?')[0], o); }; }
       EventSource = class { constructor() { canales.push(this); } addEventListener() {} close() {} }; setTimeout = (f, ms) => { luego.push([ms, f]); return luego.length; }; escuchar();
       canales[0].readyState = 2; canales[0].onerror();`);

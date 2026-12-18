@@ -35,24 +35,25 @@ export function crearHistorial(db: DB, desde = '2025-01-02') {
     hora: string;
   }[])
     horas.set(h.centro + h.esp, [...(horas.get(h.centro + h.esp) ?? []), enMin(h.hora)]);
-  const r = azar(231),
-    guardar = db.prepare(
-      `INSERT INTO historico (fecha, hora, centro, esp, ${MEDIDAS.join(', ')}) VALUES (?, ?, ?, ?, ${MEDIDAS.map(
-        () => '?',
-      ).join(', ')})`,
-    ),
-    esperar = db.prepare('INSERT INTO historico_espera VALUES (?, ?, ?, ?, ?)');
+  const r = azar(231);
+  const guardar = db.prepare(
+    `INSERT INTO historico (fecha, hora, centro, esp, ${MEDIDAS.join(', ')}) VALUES (?, ?, ?, ?, ${MEDIDAS.map(
+      () => '?',
+    ).join(', ')})`,
+  );
+  const esperar = db.prepare('INSERT INTO historico_espera VALUES (?, ?, ?, ?, ?)');
   db.transaction(() => {
     for (let n = dia(desde); n < dia(primera); n++) {
       const f = new Date(n * 864e5).toISOString().slice(0, 10);
       if (cerrado(f)) continue;
-      const sem = (new Date(n * 864e5).getUTCDay() + 6) % 7,
-        mes = +f.slice(5, 7),
-        delDia = PESO_DIA[sem]! * (mes >= 6 && mes <= 8 ? 1.2 : 1) * (0.7 + r() * 0.6);
+      const sem = (new Date(n * 864e5).getUTCDay() + 6) % 7;
+      const mes = +f.slice(5, 7);
+      const delDia = PESO_DIA[sem]! * (mes >= 6 && mes <= 8 ? 1.2 : 1) * (0.7 + r() * 0.6);
       for (const b of boxes)
         for (const m of horas.get(b.centro + b.esp) ?? []) {
-          const s: Suma = vacia(),
-            falta = 0.11 * delDia * (m <= 540 ? 1.4 : m >= 900 ? 1.35 : 0.85) * (b.esp === 'Dermatología' ? 1.25 : 1);
+          const s: Suma = vacia();
+          const falta =
+            0.11 * delDia * (m <= 540 ? 1.4 : m >= 900 ? 1.35 : 0.85) * (b.esp === 'Dermatología' ? 1.25 : 1);
           for (let i = 0; i < b.n; i++) {
             if (r() > 0.56) continue;
             const x = r();

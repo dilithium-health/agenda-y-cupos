@@ -48,10 +48,10 @@ function abrirCampana(si) {
 /** Avanza con la hora sin redibujar la pantalla ni perder el foco. */
 function refrescarCampana() {
   if (!$('campana')) return;
-  const l = urgentes(),
-    h = filasCampana(l),
-    z = $('z-urgente'),
-    foco = document.activeElement?.id;
+  const l = urgentes();
+  const h = filasCampana(l);
+  const z = $('z-urgente');
+  const foco = document.activeElement?.id;
   $('campana').setAttribute('aria-label', rotulo(l.length));
   $('globo').innerHTML = globo(nuevas(l));
   if (z.dataset.h === h) return;

@@ -1,13 +1,13 @@
 // Comparación por períodos en Jefatura: selector, variación contra el período anterior, curvas y mapa de calor.
 const PERIODO = { hoy: 'Hoy', tres: '3 días', semana: 'Semana', mes: 'Mes', ano: 'Año' };
-const IND = {},
-  llaveI = () => {
-    if (!conPasado()) V.per = 'hoy';
-    return V.per + '|' + (V.jc || '');
-  };
+const IND = {};
+const llaveI = () => {
+  if (!conPasado()) V.per = 'hoy';
+  return V.per + '|' + (V.jc || '');
+};
 const I = () => IND[llaveI()];
-let fallo = false,
-  otra = null;
+let fallo = false;
+let otra = null;
 /** Trae el período elegido. Solo redibuja si cambió algo. Si no llega, lo dice y vuelve a intentar: nunca queda en blanco. */
 async function traerI(anima) {
   const k = llaveI();
@@ -40,15 +40,15 @@ async function traerI(anima) {
 }
 // Una sola unidad de tiempo por pantalla: minutos si es poco, horas si es mucho.
 // Un solo día se lee en minutos: así las partes suman exacto, sin redondeos.
-const enHoras = () => conPasado() && I().total.agendado >= 1440,
-  uT = () => (enHoras() ? 'h' : 'min'),
-  T = m => (enHoras() ? Math.round(m / 60) : m),
-  unidadLarga = () => (enHoras() ? 'Horas' : 'Minutos');
+const enHoras = () => conPasado() && I().total.agendado >= 1440;
+const uT = () => (enHoras() ? 'h' : 'min');
+const T = m => (enHoras() ? Math.round(m / 60) : m);
+const unidadLarga = () => (enHoras() ? 'Horas' : 'Minutos');
 /** Reparte el total redondeado entre sus partes, para que siempre sumen lo que dice la cifra. */
 function partes(l) {
-  const s = l.reduce((a, n) => a + n, 0),
-    u = enHoras() ? 60 : 1,
-    r = l.map(n => Math.floor(n / u));
+  const s = l.reduce((a, n) => a + n, 0);
+  const u = enHoras() ? 60 : 1;
+  const r = l.map(n => Math.floor(n / u));
   let f = T(s) - r.reduce((a, n) => a + n, 0);
   l.map((n, i) => [n / u - r[i], i])
     .sort((a, b) => b[0] - a[0])
@@ -91,15 +91,15 @@ const conPerdida = l => {
   const p = partes(l.map(perdidoDe));
   return l.map((x, i) => ({ ...x, perd: p[i] }));
 };
-const citasPerdidas = x => x.faltaron + x.tarde + x.perdidos,
-  breve = () => ['hoy', 'tres'].includes(V.per);
+const citasPerdidas = x => x.faltaron + x.tarde + x.perdidos;
+const breve = () => ['hoy', 'tres'].includes(V.per);
 /** ¿La diferencia es más que azar? Con `n` casos, lo normal es que varíen cerca de su raíz cuadrada; se pide el doble, y al menos 10 de cada 100. */
 const importa = (n, m) => Math.abs(n - m) > 2 * Math.sqrt(n + m) && Math.abs(n - m) >= 0.1 * m;
 /** Variación contra el período anterior. `sube` dice si subir es bueno (1), malo (-1) o indiferente (0); `casos`, las citas detrás de un tiempo. */
 function cambio(a, p, sube, casos = [a, p], clara = importa(...casos)) {
   if (!I().hayAntes || p === null) return '<em></em>';
-  const d = a - p,
-    q = queAntes();
+  const d = a - p;
+  const q = queAntes();
   if (breve()) return `<em>${mayus(q)}: ${num1(p)}</em>`; // pocos casos: se informa, no se concluye
   if (!clara || !d) return `<em>Parecido ${`a ${q}`.replace('a el ', 'al ')}</em>`;
   return `<em class="${
@@ -132,10 +132,10 @@ const filtroJ = extra =>
 function curva(p) {
   const n = p.length;
   if (n < 2) return '';
-  const m = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0])),
-    t = p.map((_, i) =>
-      !i ? m[0] : i === n - 1 ? m[n - 2] : m[i - 1] * m[i] <= 0 ? 0 : (2 * m[i - 1] * m[i]) / (m[i - 1] + m[i]),
-    );
+  const m = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0]));
+  const t = p.map((_, i) =>
+    !i ? m[0] : i === n - 1 ? m[n - 2] : m[i - 1] * m[i] <= 0 ? 0 : (2 * m[i - 1] * m[i]) / (m[i - 1] + m[i]),
+  );
   return (
     'M' +
     p[0] +
@@ -161,19 +161,19 @@ function evolucion(titulo, sub, f, g = (s, c) => s[c] && f(s[c])) {
       { t: V.per === 'hoy' ? 'Hoy' : 'Últimos 3 días', n: f(I().total) },
       ...(I().hayAntes ? [{ t: mayus(queAntes()), n: f(I().previo), c: 'gris' }] : []),
     ]);
-  const l = I().serie.map(s => ({ t: s.t, curso: s.curso, a: g(s, 'a'), p: g(s, 'p') })),
-    tope0 = Math.max(...l.flatMap(x => [x.a ?? 0, x.p ?? 0]), 1),
-    paso = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(s => tope0 / s <= 4) || 1e4,
-    tope = Math.ceil(tope0 / paso) * paso;
-  const x = i => (l.length < 2 ? 50 : (i / (l.length - 1)) * 100),
-    y = n => 100 - (n / tope) * 100,
-    pts = c => l.map((v, i) => (v[c] === null || v[c] === undefined ? null : [x(i), y(v[c])])).filter(Boolean),
-    salto = Math.ceil(l.length / 12),
-    A = pts('a'),
-    u = A.at(-1),
-    abierto = l.some(v => v.curso) && A.length > 1,
-    firme = abierto ? A.slice(0, -1) : A,
-    q2 = queAntes();
+  const l = I().serie.map(s => ({ t: s.t, curso: s.curso, a: g(s, 'a'), p: g(s, 'p') }));
+  const tope0 = Math.max(...l.flatMap(x => [x.a ?? 0, x.p ?? 0]), 1);
+  const paso = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(s => tope0 / s <= 4) || 1e4;
+  const tope = Math.ceil(tope0 / paso) * paso;
+  const x = i => (l.length < 2 ? 50 : (i / (l.length - 1)) * 100);
+  const y = n => 100 - (n / tope) * 100;
+  const pts = c => l.map((v, i) => (v[c] === null || v[c] === undefined ? null : [x(i), y(v[c])])).filter(Boolean);
+  const salto = Math.ceil(l.length / 12);
+  const A = pts('a');
+  const u = A.at(-1);
+  const abierto = l.some(v => v.curso) && A.length > 1;
+  const firme = abierto ? A.slice(0, -1) : A;
+  const q2 = queAntes();
   return carta(
     titulo,
     sub,
@@ -214,12 +214,12 @@ function evolucion(titulo, sub, f, g = (s, c) => s[c] && f(s[c])) {
 
 // ── Mapa de calor: qué día y a qué hora ──
 function mapa() {
-  const { calor: c, critico: k } = I(),
-    D = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'],
-    H = [...new Set(Object.keys(c).map(x => +x.split('-')[1]))].sort((a, b) => a - b),
-    v = (d, h) => c[`${d}-${h}`]?.perdido || 0,
-    hr = m => Math.round(m / 60),
-    max = Math.max(...D.flatMap((_, d) => H.map(h => v(d, h))), 1);
+  const { calor: c, critico: k } = I();
+  const D = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+  const H = [...new Set(Object.keys(c).map(x => +x.split('-')[1]))].sort((a, b) => a - b);
+  const v = (d, h) => c[`${d}-${h}`]?.perdido || 0;
+  const hr = m => Math.round(m / 60);
+  const max = Math.max(...D.flatMap((_, d) => H.map(h => v(d, h))), 1);
   const frase = {
     hora: () => `El momento más crítico es el <b>${D[k.d].toLowerCase()} a las ${k.h}:00</b>.`,
     franja: () => `A las <b>${k.h}:00</b> es cuando más se pierde, sumando todos los días.`,
@@ -249,13 +249,13 @@ function mapa() {
 }
 /** La parte que se pierde, dicha como una persona: 1 de cada tantas. */
 function unaDeCada() {
-  const { total: a, previo: p, hayAntes } = I(),
-    cada = s => (perdidoDe(s) ? Math.max(1, Math.round(s.agendado / perdidoDe(s))) : 0),
-    l = [
-      [esteP(), cada(a), 'mal'],
-      ...(hayAntes ? [[mayus(queAntes()), cada(p), '']] : []),
-      ['Punto de partida', Math.round(100 / PUNTO_PARTIDA), ''],
-    ];
+  const { total: a, previo: p, hayAntes } = I();
+  const cada = s => (perdidoDe(s) ? Math.max(1, Math.round(s.agendado / perdidoDe(s))) : 0);
+  const l = [
+    [esteP(), cada(a), 'mal'],
+    ...(hayAntes ? [[mayus(queAntes()), cada(p), '']] : []),
+    ['Punto de partida', Math.round(100 / PUNTO_PARTIDA), ''],
+  ];
   return carta(
     'Qué parte se pierde',
     'De las horas agendadas',
@@ -278,14 +278,14 @@ function animarJ() {
   m.classList.add('anima');
   setTimeout(() => m.classList.remove('anima'), 1300);
   qq('.jefat [data-n]').forEach(e => {
-    const n = +e.dataset.n,
-      t0 = performance.now(),
-      paso = t => {
-        if (!e.isConnected) return;
-        const f = Math.min(1, (t - t0) / 650);
-        e.textContent = num1(Math.round(n * (1 - (1 - f) ** 3)));
-        if (f < 1) requestAnimationFrame(paso);
-      };
+    const n = +e.dataset.n;
+    const t0 = performance.now();
+    const paso = t => {
+      if (!e.isConnected) return;
+      const f = Math.min(1, (t - t0) / 650);
+      e.textContent = num1(Math.round(n * (1 - (1 - f) ** 3)));
+      if (f < 1) requestAnimationFrame(paso);
+    };
     if (n > 3) requestAnimationFrame(paso);
   });
 }

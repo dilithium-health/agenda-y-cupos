@@ -6,9 +6,9 @@ import { boxOcupado, dia, enMin, liberaCupo, momento, ordenEspera, seCruzan, typ
 /** CSV con comillas opcionales y encabezado. Los datos usan coma; las listas de la Norma N°231, punto y coma. */
 export function leerCsv(texto: string, sep = ','): Record<string, string>[] {
   const filas: string[][] = [];
-  let fila: string[] = [],
-    campo = '',
-    dentro = false;
+  let fila: string[] = [];
+  let campo = '';
+  let dentro = false;
   const t = texto.replace(/^\uFEFF/, '');
   for (let i = 0; i < t.length; i++) {
     const c = t[i]!;
@@ -103,11 +103,11 @@ export function importar(db: DB, carpeta: string, referencia: string) {
     if (!existsSync(r)) throw new Error(`Falta el archivo ${n} en ${carpeta}`);
     return leerCsv(readFileSync(r, 'utf8'));
   };
-  const centros = leer('centros.csv'),
-    nombres = nombresCortos(centros.map(c => c.nombre || c.centro_id!)),
-    agenda = leer('agenda.csv'),
-    espera = leer('lista_espera.csv'),
-    historial = leer('historial_asistencia.csv');
+  const centros = leer('centros.csv');
+  const nombres = nombresCortos(centros.map(c => c.nombre || c.centro_id!));
+  const agenda = leer('agenda.csv');
+  const espera = leer('lista_espera.csv');
+  const historial = leer('historial_asistencia.csv');
   revisar('centros.csv', centros);
   revisar('agenda.csv', agenda);
   revisar('lista_espera.csv', espera, ['fecha_ingreso'], true);
@@ -126,13 +126,13 @@ export function importar(db: DB, carpeta: string, referencia: string) {
     );
     const ki = db.prepare('INSERT INTO cupos (cita, liberado) VALUES (?, ?)');
     // La agenda del paquete no dice el centro en cada fila: según su LEEME es toda del primero, CEN-01.
-    const citas: Cita[] = [],
-      unico = centros[0]?.centro_id,
-      rotulos = new Map<string, string>();
+    const citas: Cita[] = [];
+    const unico = centros[0]?.centro_id;
+    const rotulos = new Map<string, string>();
     agenda.forEach((a, i) => {
-      const [fecha = '', hh = ''] = (a.fecha_hora ?? '').split(/[ T]/),
-        hora = hh.slice(0, 5),
-        mal = (q: string) => new Error(`agenda.csv, fila ${i + 2}: ${q}`);
+      const [fecha = '', hh = ''] = (a.fecha_hora ?? '').split(/[ T]/);
+      const hora = hh.slice(0, 5);
+      const mal = (q: string) => new Error(`agenda.csv, fila ${i + 2}: ${q}`);
       // Completa: "04:30 PM" se leería como las 4 de la mañana.
       if (!fechaReal(fecha) || !HORA.test(hora) || !/^\S{10}[ T]\d\d:\d\d(:\d\d)?$/.test(a.fecha_hora ?? ''))
         throw mal(`fecha u hora inválida "${a.fecha_hora}"`);
@@ -140,8 +140,8 @@ export function importar(db: DB, carpeta: string, referencia: string) {
       const centro = a.centro_id || unico;
       if (!centro) throw mal('no se sabe a qué centro pertenece la cita');
       // "B1" es el box 1. Si dos nombres distintos dieran el mismo número, se avisa en vez de mezclarlos.
-      const box = Number(String(a.box).replace(/\D/g, '')),
-        rotulo = rotulos.get(`${centro}|${box}`) ?? String(a.box);
+      const box = Number(String(a.box).replace(/\D/g, ''));
+      const rotulo = rotulos.get(`${centro}|${box}`) ?? String(a.box);
       rotulos.set(`${centro}|${box}`, rotulo);
       if (!box || rotulo !== String(a.box)) throw mal(`el box "${a.box}" no se distingue de "${rotulo}"`);
       const estado = (a.estado ?? '')
@@ -199,18 +199,18 @@ export function importar(db: DB, carpeta: string, referencia: string) {
       }
     const ei = db.prepare('INSERT INTO espera (pac, esp, prio, desde, centro, tipo_id) VALUES (?, ?, ?, ?, ?, ?)');
     // Una persona repetida en la misma lista queda una sola vez, en el lugar que más la favorece.
-    const enLista = new Map<string, Persona>(),
-      clave = (p: Persona) => [p.pac, p.esp, p.centro].join('|'),
-      personas = espera.map(
-        e =>
-          ({
-            pac: e.paciente_id,
-            esp: e.especialidad,
-            prio: e.prioridad,
-            desde: e.fecha_ingreso,
-            centro: e.centro_id,
-          }) as Persona,
-      );
+    const enLista = new Map<string, Persona>();
+    const clave = (p: Persona) => [p.pac, p.esp, p.centro].join('|');
+    const personas = espera.map(
+      e =>
+        ({
+          pac: e.paciente_id,
+          esp: e.especialidad,
+          prio: e.prioridad,
+          desde: e.fecha_ingreso,
+          centro: e.centro_id,
+        }) as Persona,
+    );
     for (const p of personas) {
       const otra = enLista.get(clave(p));
       if (!otra || ordenEspera(p, otra) < 0) enLista.set(clave(p), p);
@@ -228,8 +228,8 @@ export function importar(db: DB, carpeta: string, referencia: string) {
     for (const h of historial) hi.run(h.paciente_id, h.fecha?.slice(0, 10), asistencia(h));
     importarCodigos(db, carpeta);
     // Cada especialidad con su código. Si un mismo nombre viniera con dos códigos, o con uno que no existe, se avisa.
-    const oficial = db.prepare("SELECT 1 FROM codigos WHERE lista = 'especialidad' AND codigo = ?"),
-      de = new Map<string, string>();
+    const oficial = db.prepare("SELECT 1 FROM codigos WHERE lista = 'especialidad' AND codigo = ?");
+    const de = new Map<string, string>();
     for (const x of [...agenda, ...espera]) {
       const c = x.especialidad_codigo;
       if (!c || !x.especialidad) continue;

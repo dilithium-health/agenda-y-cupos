@@ -42,9 +42,9 @@ describe('Comparación por períodos', () => {
     ]);
   });
   it('el día de hoy da lo mismo que los indicadores', () => {
-    const { s } = ejemplo(),
-      r = s.resumen(),
-      { total } = s.comparar('hoy');
+    const { s } = ejemplo();
+    const r = s.resumen();
+    const { total } = s.comparar('hoy');
     expect([total.agendado, perdido(total), total.faltaron, total.llegaron, total.liberados]).toEqual([
       r.horas.agendadas,
       r.horas.perdidas,
@@ -56,9 +56,9 @@ describe('Comparación por períodos', () => {
   it('las partes suman el total en todos los períodos', () => {
     const { s } = ejemplo();
     for (const p of ['hoy', 'tres', 'semana', 'mes', 'ano'] as const) {
-      const c = s.comparar(p),
-        t = perdido(c.total),
-        suma = (l: number[]) => l.reduce((a, n) => a + n, 0);
+      const c = s.comparar(p);
+      const t = perdido(c.total);
+      const suma = (l: number[]) => l.reduce((a, n) => a + n, 0);
       expect(suma(c.porEsp.map(perdido))).toBe(t);
       expect(suma(c.porCentro.map(perdido))).toBe(t);
       expect(suma(c.serie.map(x => (x.a ? perdido(x.a) : 0)))).toBe(t);
@@ -79,12 +79,12 @@ describe('Comparación por períodos', () => {
     expect(critico(mapa((_, h) => (h === 11 ? 32 : 20)))).toEqual({ tipo: 'franja', h: 11 });
   });
   it('el día anterior se corta a la misma hora', () => {
-    const { db, s } = ejemplo(),
-      n = (
-        db.prepare("SELECT SUM(agendado) AS n FROM historico WHERE fecha = '2026-12-15' AND hora <= '10:15'").get() as {
-          n: number;
-        }
-      ).n;
+    const { db, s } = ejemplo();
+    const n = (
+      db.prepare("SELECT SUM(agendado) AS n FROM historico WHERE fecha = '2026-12-15' AND hora <= '10:15'").get() as {
+        n: number;
+      }
+    ).n;
     expect(s.comparar('hoy').previo.agendado).toBe(n);
   });
   it('sin historial no hay con qué comparar, y lo dice', async () => {
@@ -99,14 +99,14 @@ describe('Comparación por períodos', () => {
     expect((await e.pedir('GET', '/comparacion?periodo=siglo')).status).toBe(400);
   });
   it('el historial de ejemplo es repetible y no toca citas ni pacientes', () => {
-    const a = ejemplo(),
-      b = ejemplo(),
-      q = 'SELECT COUNT(*) AS n, SUM(minFalto) AS m FROM historico';
+    const a = ejemplo();
+    const b = ejemplo();
+    const q = 'SELECT COUNT(*) AS n, SUM(minFalto) AS m FROM historico';
     expect(a.db.prepare(q).get()).toEqual(b.db.prepare(q).get());
     expect(a.s.citas()).toHaveLength(223);
     expect((a.db.prepare('SELECT MAX(fecha) AS f FROM historico').get() as { f: string }).f < '2026-12-16').toBe(true);
-    const t = performance.now(),
-      c = a.s.comparar('ano');
+    const t = performance.now();
+    const c = a.s.comparar('ano');
     console.log(
       `un año: ${(performance.now() - t).toFixed(0)} ms, perdido ${((perdido(c.total) / c.total.agendado) * 100).toFixed(1)} %, antes ${((perdido(c.previo) / c.previo.agendado) * 100).toFixed(1)} %`,
     );

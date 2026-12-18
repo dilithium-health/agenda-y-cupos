@@ -1,9 +1,9 @@
 // El asistente en pantalla: pone en palabras lo que decide src/asistente.ts, el mismo código que usa el servidor. Aquí no se decide nada.
 const enPalabras = {
   ofrecer(s) {
-    const k = cupoId(s.cupo),
-      p = E.espera.find(p => p.pac === s.pac && p.esp === k.esp && p.centro === k.centro),
-      hoy = k.fecha === HOY;
+    const k = cupoId(s.cupo);
+    const p = E.espera.find(p => p.pac === s.pac && p.esp === k.esp && p.centro === k.centro);
+    const hoy = k.fecha === HOY;
     return {
       tipo: 'cupos',
       cita: k.cita,
@@ -17,8 +17,8 @@ const enPalabras = {
     };
   },
   sin_candidatos(s) {
-    const k = cupoId(s.cupo),
-      n = fila(k).fuera;
+    const k = cupoId(s.cupo);
+    const n = fila(k).fuera;
     return {
       tipo: 'cupos',
       cita: k.cita,
@@ -53,8 +53,8 @@ const enPalabras = {
     d: `data-id="${s.cita}" data-estado="no_asistio"`,
   }),
   confirmar(s) {
-    const c = cita(s.cita),
-      hoy = c.fecha === HOY;
+    const c = cita(s.cita);
+    const hoy = c.fecha === HOY;
     return {
       tipo: s.riesgo ? 'riesgo' : 'confirmar',
       f: hoy ? `Llama a ${s.pac} antes de las ${hhmm(s.limite)}.` : `Adelanta: confirma a ${s.pac}.`,
@@ -84,9 +84,9 @@ const COLOR = { cupos: '229,80,31', atrasos: '226,146,20', riesgo: '199,60,140',
 /** Lo que el asistente muestra ahora. El monitor no lo repite. */
 const propuesta = (l = sugerencias()) => l[Math.min(V.asis, l.length - 1)];
 function asistente() {
-  const l = sugerencias(),
-    a = propuesta(l),
-    i = l.indexOf(a);
+  const l = sugerencias();
+  const a = propuesta(l);
+  const i = l.indexOf(a);
   if (!V.resumen) enfocar(a?.cita, COLOR[a?.tipo]);
   if (!a) return '<p class="frase">Todo al día. No hay nada que proponer.</p>';
   return (
@@ -107,8 +107,8 @@ function asistente() {
   );
 }
 async function reubicar(id, hora, prof, fecha) {
-  const c = cita(id),
-    r = await enviar(`citas/${id}/horario`, { hora, profesional: prof, quien: V.quien, ...(fecha && { fecha }) });
+  const c = cita(id);
+  const r = await enviar(`citas/${id}/horario`, { hora, profesional: prof, quien: V.quien, ...(fecha && { fecha }) });
   if (!r) return;
   V.asis = 0;
   V.mueve = null;

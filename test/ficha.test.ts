@@ -16,8 +16,8 @@ describe('Teléfono', () => {
     ['hola', null],
   ])('%j queda como %j', (t, f) => expect(celular(t)).toBe(f));
   it('se edita, y el registro no guarda el número', async () => {
-    const e = escenario(),
-      r = await e.pedir('PUT', '/pacientes/PAC-052/telefono', { telefono: '9 0000 0052', quien: 'S1' });
+    const e = escenario();
+    const r = await e.pedir('PUT', '/pacientes/PAC-052/telefono', { telefono: '9 0000 0052', quien: 'S1' });
     expect(r).toMatchObject({ status: 200, json: { telefono: '+56900000052' } });
     expect(JSON.stringify(e.servicio.correcciones())).not.toContain('0000');
     expect(e.servicio.correcciones()).toMatchObject([{ tipo: 'telefono', quien: 'S1' }]);
@@ -27,8 +27,8 @@ describe('Teléfono', () => {
 
 describe('Correcciones', () => {
   it('cambiar el código de una cita deja el anterior registrado y no libera cupo', async () => {
-    const e = escenario(),
-      id = e.cita('PAC-025', '12:00');
+    const e = escenario();
+    const id = e.cita('PAC-025', '12:00');
     expect((await e.pedir('POST', `/citas/${id}/codigo`, { pac: 'PAC-052', ...con })).json.pac).toBe('PAC-052');
     expect(e.servicio.correcciones()).toMatchObject([
       { antes: 'PAC-025', despues: 'PAC-052', motivo: 'Error al ingresar' },
@@ -66,8 +66,8 @@ describe('Correcciones', () => {
   it('R3: corregir la prioridad reordena la lista y queda registrado', async () => {
     const e = escenario();
     e.listaDelEnunciado();
-    const k = e.cupo(),
-      p = e.servicio.espera().find(x => x.pac === 'PAC-031')!;
+    const k = e.cupo();
+    const p = e.servicio.espera().find(x => x.pac === 'PAC-031')!;
     const cambio = {
       prioridad: 'Alta',
       especialidad: 'Cardiología',
@@ -176,10 +176,10 @@ describe('Cada recordatorio a su hora', () => {
     expect(salidas).toEqual(['PAC-001 11:00', 'PAC-002 12:30']);
   });
   it('envío a mano: solo a los elegidos, aunque lo automático esté apagado, y nadie lo recibe dos veces', async () => {
-    const e = escenario(),
-      [a, b, c, d] = ['PAC-001', 'PAC-002', 'PAC-003', 'PAC-004'].map((p, i) => {
-        return e.cita(p, `1${i + 2}:00`);
-      }) as [number, number, number, number];
+    const e = escenario();
+    const [a, b, c, d] = ['PAC-001', 'PAC-002', 'PAC-003', 'PAC-004'].map((p, i) => {
+      return e.cita(p, `1${i + 2}:00`);
+    }) as [number, number, number, number];
     e.servicio.cambiarEstado(c, 'cancelada', 'S1');
     const r = await e.pedir('POST', '/avisos/envio', { citas: [a, a, c], quien: 'S1' });
     expect(r).toMatchObject({

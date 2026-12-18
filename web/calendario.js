@@ -30,12 +30,12 @@ const contar = () => {
   return r;
 };
 function mesHtml(m, sel, cuenta) {
-  const n = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(),
-    hueco = (new Date(m + '-01T00:00:00Z').getUTCDay() + 6) % 7;
+  const n = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+  const hueco = (new Date(m + '-01T00:00:00Z').getUTCDay() + 6) % 7;
   const dias = Array.from({ length: n }, (_, i) => {
-    const f = `${m}-${String(i + 1).padStart(2, 0)}`,
-      k = cuenta[f] || 0,
-      no = bloqueado(f, k);
+    const f = `${m}-${String(i + 1).padStart(2, 0)}`;
+    const k = cuenta[f] || 0;
+    const no = bloqueado(f, k);
     return (
       `<button data-dcal="${f}" ${no ? 'disabled' : ''} class="${
         f === HOY ? 'hoy' : ''
@@ -49,9 +49,9 @@ function mesHtml(m, sel, cuenta) {
   );
 }
 function meses(sel) {
-  const cuenta = contar(),
-    m = V.cal.mes,
-    base = HOY.slice(0, 7);
+  const cuenta = contar();
+  const m = V.cal.mes;
+  const base = HOY.slice(0, 7);
   return (
     `<div class="cale"><button class="pasa" data-calmes="-1" aria-label="Mes anterior" ${
       m <= base ? 'disabled' : ''
@@ -76,8 +76,8 @@ function abrirCal(ctx) {
 }
 function cerrarCal() {
   if (!V.cal) return;
-  const p = $('cal-' + V.cal.ctx),
-    b = $('bcal-' + V.cal.ctx);
+  const p = $('cal-' + V.cal.ctx);
+  const b = $('bcal-' + V.cal.ctx);
   V.cal = null;
   if (p) {
     p.classList.remove('estira');
@@ -110,8 +110,8 @@ const segDias = (g, sel) =>
 function clicCal(b, d) {
   if (d.abrecal) abrirCal(d.abrecal);
   else if (d.calmes) {
-    const p = $('cal-' + V.cal.ctx),
-      n = +d.calmes;
+    const p = $('cal-' + V.cal.ctx);
+    const n = +d.calmes;
     V.cal.mes = mesMas(V.cal.mes, n);
     p.firstElementChild.innerHTML = meses(p.dataset.sel);
     if (!quieto.matches)

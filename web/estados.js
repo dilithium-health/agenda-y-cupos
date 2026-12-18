@@ -42,14 +42,14 @@ function opcionesMenu(c) {
 }
 function abrirMenu(b, id, html = opcionesMenu(cita(id))) {
   cerrarMenu();
-  const m = $('menu-e'),
-    r = b.getBoundingClientRect();
+  const m = $('menu-e');
+  const r = b.getBoundingClientRect();
   V.menu = id;
   m.innerHTML = html;
   m.hidden = false;
-  const alto = m.offsetHeight,
-    ancho = m.offsetWidth,
-    sube = r.bottom + 8 + alto > innerHeight - 8 && r.top > alto;
+  const alto = m.offsetHeight;
+  const ancho = m.offsetWidth;
+  const sube = r.bottom + 8 + alto > innerHeight - 8 && r.top > alto;
   m.style.left = Math.max(10, Math.min(r.left, innerWidth - ancho - 10)) + 'px';
   m.style.top = Math.max(10, Math.min(sube ? r.top - alto - 8 : r.bottom + 8, innerHeight - alto - 10)) + 'px';
   m.classList.toggle('sube', sube);
@@ -74,8 +74,8 @@ function clicMenu(ev) {
     return true;
   }
   if (b?.dataset.filtro) {
-    const g = b.dataset.filtro,
-      id = 'f-' + g;
+    const g = b.dataset.filtro;
+    const id = 'f-' + g;
     if (V.menu === id) cerrarMenu(true);
     else {
       cerrarIslas();
@@ -100,9 +100,9 @@ function teclaMenu(ev) {
     cerrarMenu(true);
     return true;
   }
-  const l = [...$('menu-e').querySelectorAll('button:not([aria-disabled])')],
-    i = l.indexOf(document.activeElement),
-    paso = { ArrowDown: 1, ArrowUp: -1 }[ev.key];
+  const l = [...$('menu-e').querySelectorAll('button:not([aria-disabled])')];
+  const i = l.indexOf(document.activeElement);
+  const paso = { ArrowDown: 1, ArrowUp: -1 }[ev.key];
   if (paso) {
     ev.preventDefault();
     l[(i + paso + l.length) % l.length]?.focus();

@@ -20,8 +20,8 @@ const campoDia = (g, ctx, sel, et) =>
 
 // Mover: aparece dentro de la cita elegida, en lugar de sus acciones.
 function vMover(c) {
-  const f = V.mueve.fecha,
-    l = horas({ ...c, fecha: f }).filter(h => !(f === c.fecha && h.hora === c.hora && h.prof === c.prof));
+  const f = V.mueve.fecha;
+  const l = horas({ ...c, fecha: f }).filter(h => !(f === c.fecha && h.hora === c.hora && h.prof === c.prof));
   return (
     `<div class="manual">${campoDia('mdia', 'mueve', f, 'Nuevo horario')}${chips(
       l,
@@ -67,8 +67,8 @@ function abrirNueva(esp, lista = false, pac = '') {
 }
 function quienEs(p) {
   if (!p) return V.nueva.pac.trim() ? 'Escribe solo los números del código.' : 'Solo el código, sin nombre ni RUT.';
-  const c = E.citas.find(c => c.pac === p && pendiente(c) && falta(c) >= 0),
-    e = E.espera.find(x => x.pac === p && x.centro === V.centro && x.esp === V.nueva.esp);
+  const c = E.citas.find(c => c.pac === p && pendiente(c) && falta(c) >= 0);
+  const e = E.espera.find(x => x.pac === p && x.centro === V.centro && x.esp === V.nueva.esp);
   if (e)
     return `${p} ya espera ${e.esp}, en el lugar ${enEspera(e.esp, V.centro).indexOf(e) + 1}. Al agendar, sale de la lista.`;
   if (c) return `${p} tiene cita ${c.fecha === HOY ? 'hoy' : 'el ' + diaDe(c.fecha).c} a las ${c.hora}, ${c.esp}.`;
@@ -81,8 +81,8 @@ function quienEs(p) {
 const personas0 = () => new Set([...E.citas.map(c => c.pac), ...E.espera.map(p => p.pac), ...Object.keys(FALTAS)]);
 /** Las horas canceladas a tiempo no se agendan a mano (R4): se dice cuáles son y dónde se ofrecen. */
 function avisoReservados(l) {
-  const h = [...new Set(l.map(k => k.hora))],
-    t = h.length > 1 ? h.slice(0, -1).join(', ') + ' y ' + h.at(-1) : h[0];
+  const h = [...new Set(l.map(k => k.hora))];
+  const t = h.length > 1 ? h.slice(0, -1).join(', ') + ' y ' + h.at(-1) : h[0];
   return (
     `<p class="pista">${l.length > 1 ? `Hay ${l.length} cupos por ofrecer` : 'Hay 1 cupo por ofrecer'}, a las ${t}. ${l.length > 1 ? 'Son' : 'Es'} para la lista de espera.</p>` +
     `<button class="lk fch" data-cupo-ver="${l[0].id}">Ofrecer a la lista de espera</button>`
@@ -90,16 +90,16 @@ function avisoReservados(l) {
 }
 /** Anotar en la lista: la fecha es la de hoy y la prioridad se elige siempre, nunca viene puesta. */
 function cuerpoLista() {
-  const n = V.nueva,
-    pac = codigo(n.pac),
-    ya = enEspera(n.esp, V.centro),
-    nuevo = { pac, prio: n.prio, desde: HOY },
-    esta = pac && ya.some(p => p.pac === pac),
-    c =
-      pac &&
-      E.citas.find(c => c.pac === pac && c.esp === n.esp && c.centro === V.centro && pendiente(c) && falta(c) >= 0),
-    lugar = ya.filter(p => ordenEspera(p, nuevo) < 0).length + 1,
-    listo = pac && n.prio && !esta && !c;
+  const n = V.nueva;
+  const pac = codigo(n.pac);
+  const ya = enEspera(n.esp, V.centro);
+  const nuevo = { pac, prio: n.prio, desde: HOY };
+  const esta = pac && ya.some(p => p.pac === pac);
+  const c =
+    pac &&
+    E.citas.find(c => c.pac === pac && c.esp === n.esp && c.centro === V.centro && pendiente(c) && falta(c) >= 0);
+  const lugar = ya.filter(p => ordenEspera(p, nuevo) < 0).length + 1;
+  const listo = pac && n.prio && !esta && !c;
   return (
     `<p class="pista" aria-live="polite">${esc(
       !pac
@@ -129,14 +129,14 @@ function cuerpoLista() {
   );
 }
 async function anotar() {
-  const n = V.nueva,
-    pac = codigo(n.pac),
-    r = await enviar(
-      'espera',
-      { pac, especialidad: n.esp, prioridad: n.prio, centro: V.centro, quien: V.quien },
-      'POST',
-      true,
-    );
+  const n = V.nueva;
+  const pac = codigo(n.pac);
+  const r = await enviar(
+    'espera',
+    { pac, especialidad: n.esp, prioridad: n.prio, centro: V.centro, quien: V.quien },
+    'POST',
+    true,
+  );
   if (!r) return;
   V.nueva = null;
   V.esp = r.esp;
@@ -146,12 +146,12 @@ async function anotar() {
 }
 function cuerpoNueva() {
   if (V.nueva.lista) return cuerpoLista();
-  const n = V.nueva,
-    pac = codigo(n.pac),
-    l = horas({ id: -1, pac, fecha: n.fecha, dur: n.dur, esp: n.esp, centro: V.centro }, conLista()),
-    reservados = conLista()
-      .filter(k => !vencido(k) && k.centro === V.centro && k.esp === n.esp && k.fecha === n.fecha)
-      .sort((a, b) => momento(a) - momento(b));
+  const n = V.nueva;
+  const pac = codigo(n.pac);
+  const l = horas({ id: -1, pac, fecha: n.fecha, dur: n.dur, esp: n.esp, centro: V.centro }, conLista());
+  const reservados = conLista()
+    .filter(k => !vencido(k) && k.centro === V.centro && k.esp === n.esp && k.fecha === n.fecha)
+    .sort((a, b) => momento(a) - momento(b));
   if (n.h && !l.some(h => h.hora + '|' + h.prof === n.h)) n.h = null;
   return (
     `<p class="pista" aria-live="polite">${esc(quienEs(pac))}</p>${elegir(
@@ -194,9 +194,9 @@ const repintarNueva = foco => {
   if (foco) $(foco)?.focus({ preventScroll: true });
 };
 async function agendar() {
-  const n = V.nueva,
-    pac = codigo(n.pac),
-    [hora, profesional] = n.h.split('|');
+  const n = V.nueva;
+  const pac = codigo(n.pac);
+  const [hora, profesional] = n.h.split('|');
   const r = await enviar('citas', { pac, fecha: n.fecha, hora, duracion: n.dur, profesional, quien: V.quien });
   if (!r) return;
   Object.assign(V, { nueva: null, dia: r.fecha, box: String(r.box), sel: r.id, asis: 0 });
