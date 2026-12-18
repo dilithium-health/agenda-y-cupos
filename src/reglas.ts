@@ -55,13 +55,13 @@ const AVANCE: Estado[] = ['agendada', 'confirmada', 'llego', 'atendida'];
 /** Pasos para ir de un estado a otro sin saltarse ninguno de R1. Vacío si no se puede: nunca se retrocede. */
 export function camino(de: Estado, a: Estado): Estado[] {
   if (CAMBIOS[de].includes(a)) return [a];
-  const i = AVANCE.indexOf(de),
-    j = AVANCE.indexOf(a);
+  const i = AVANCE.indexOf(de);
+  const j = AVANCE.indexOf(a);
   return i >= 0 && j > i ? AVANCE.slice(i + 1, j + 1) : [];
 }
-export const ANTICIPACION = 60,
-  VENTANA_RIESGO = 90,
-  FALTAS_RIESGO = 2;
+export const ANTICIPACION = 60;
+export const VENTANA_RIESGO = 90;
+export const FALTAS_RIESGO = 2;
 const PRIORIDAD: Record<Prioridad, number> = { Alta: 0, Media: 1, Baja: 2 };
 
 /** Minutos desde medianoche de "HH:MM". */
@@ -206,13 +206,15 @@ export const tocaAvisar = (c: { estado: Estado; fecha: string; hora: string }, h
   ahora >= cuandoAvisar(c, horas) &&
   momento(c) - ahora >= ANTICIPACION;
 
+const FECHA_LARGA = new Intl.DateTimeFormat('es-CL', {
+  timeZone: 'UTC',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+});
+/** «miércoles 16 de diciembre». */
+const diaLargo = (fecha: string) => FECHA_LARGA.format(new Date(fecha + 'T00:00:00Z')).replace(',', '');
 /** El mensaje que recibe cada persona, con los datos de su cita. No nombra la especialidad: revelaría un dato de salud a quien mire el teléfono. */
 export const textoAviso = (c: { fecha: string; hora: string; box: number }, centro: string) =>
-  `Hola. Te recordamos tu cita del ${new Intl.DateTimeFormat('es-CL', {
-    timeZone: 'UTC',
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  })
-    .format(new Date(c.fecha + 'T00:00:00Z'))
-    .replace(',', '')} a las ${c.hora} en ${centro}, box ${c.box}. Responde 1 para confirmar o 2 para cancelar.`;
+  `Hola. Te recordamos tu cita del ${diaLargo(c.fecha)} a las ${c.hora} en ${centro}, box ${c.box}. ` +
+  'Responde 1 para confirmar o 2 para cancelar.';

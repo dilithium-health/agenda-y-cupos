@@ -35,6 +35,14 @@ import {
 } from './reglas';
 
 /** Una regla impide la acción. La API responde 409 con este mensaje. */
+// Formas de las filas que se leen sueltas de la base.
+type Id = { id: number };
+type Clave = { k: string };
+type Ajuste = { valor: string };
+type Nombre = { nombre: string };
+type Liberado = { id: number; liberado: number };
+type Fono = { pac: string; fono: string };
+
 export class ReglaRota extends Error {}
 export class NoExiste extends Error {}
 
@@ -87,10 +95,7 @@ export class Servicio {
 
   // ── Reloj: los datos tienen una fecha de referencia, así que la hora es del sistema y no del equipo ──
   private ajuste = (k: string) =>
-    Number(
-      (this.db.prepare('SELECT valor FROM ajustes WHERE clave = ?').get(k) as { valor: string } | undefined)?.valor ??
-        0,
-    );
+    Number((this.db.prepare('SELECT valor FROM ajustes WHERE clave = ?').get(k) as Ajuste | undefined)?.valor ?? 0);
   corre = () => this.ajuste('corre') === 1;
   /** Avanza solo con el reloj andando y nunca pasa del fin de la jornada de ese día: ni si el servidor estuvo apagado, ni si el reloj del equipo retrocede. */
   ahora() {
@@ -110,8 +115,13 @@ export class Servicio {
   }
 
   // ── Lectura ──
-  private static CITA =
-    'SELECT id, codigo, fecha, hora, dur, prof, esp, box, centro, pac, estado, tipo_consulta AS tipoConsulta, tipo_id AS tipoId FROM citas';
+  private static CITA = `
+    SELECT id, codigo, fecha, hora, dur, prof, esp, box, centro, pac, estado,
+      tipo_consulta AS tipoConsulta, tipo_id AS tipoId
+    FROM citas`;
+  private static NUEVA_CITA = `
+    INSERT INTO citas (codigo, fecha, hora, inicio, dur, prof, esp, box, centro, pac, estado)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'agendada')`;
   citas(): Cita[] {
     return this.db.prepare(`${Servicio.CITA} WHERE anulada = 0 ORDER BY inicio, box`).all() as Cita[];
   }
@@ -123,8 +133,11 @@ export class Servicio {
   espera(): (Persona & { id: number })[] {
     return this.db.prepare('SELECT id, pac, esp, prio, desde, centro FROM espera WHERE activa = 1').all() as never;
   }
-  private static CUPO =
-    'SELECT k.id, k.cita, c.fecha, c.hora, c.dur, c.centro, c.box, c.esp, c.prof, t.pac AS tomado FROM cupos k JOIN citas c ON c.id = k.cita LEFT JOIN citas t ON t.id = k.tomado_por';
+  private static CUPO = `
+    SELECT k.id, k.cita, c.fecha, c.hora, c.dur, c.centro, c.box, c.esp, c.prof, t.pac AS tomado
+    FROM cupos k
+    JOIN citas c ON c.id = k.cita
+    LEFT JOIN citas t ON t.id = k.tomado_por`;
   cupos(): Cupo[] {
     return this.db.prepare(`${Servicio.CUPO} ORDER BY k.id`).all() as Cupo[];
   }
@@ -137,7 +150,10 @@ export class Servicio {
     return (
       this.db
         .prepare(
-          'SELECT o.id, o.cupo, o.pac, o.resp, o.momento, o.quien, a.momento AS am, a.quien AS aq FROM ofertas o LEFT JOIN anulaciones a ON a.oferta = o.id ORDER BY o.id',
+          `SELECT o.id, o.cupo, o.pac, o.resp, o.momento, o.quien, a.momento AS am, a.quien AS aq
+           FROM ofertas o
+           LEFT JOIN anulaciones a ON a.oferta = o.id
+           ORDER BY o.id`,
         )
         .all() as (Oferta & { am: number | null; aq: string })[]
     ).map(({ am, aq, ...o }) => ({ ...o, anulada: am === null ? null : { momento: am, quien: aq } }));
@@ -145,10 +161,8 @@ export class Servicio {
   /** Inasistencias marcadas por error, por persona y día: siguen registradas, pero no cuentan. */
   private corregidas() {
     const r = new Map<string, number>();
-    for (const { k } of this.db
-      .prepare("SELECT pac || ref AS k FROM correcciones WHERE tipo = 'inasistencia'")
-      .all() as { k: string }[])
-      r.set(k, (r.get(k) ?? 0) + 1);
+    const filas = this.db.prepare("SELECT pac || ref AS k FROM correcciones WHERE tipo = 'inasistencia'").all();
+    for (const { k } of filas as Clave[]) r.set(k, (r.get(k) ?? 0) + 1);
     return r;
   }
   /** Las citas de la agenda a las que corresponde cada corrección. */
@@ -204,10 +218,7 @@ export class Servicio {
       citas = this.citas(),
       ofertas = this.ofertas();
     const libre = new Map(
-      (this.db.prepare('SELECT id, liberado FROM cupos').all() as { id: number; liberado: number }[]).map(k => [
-        k.id,
-        k.liberado,
-      ]),
+      (this.db.prepare('SELECT id, liberado FROM cupos').all() as Liberado[]).map(k => [k.id, k.liberado]),
     );
     return this.cupos()
       .filter(k => !k.tomado && momento(k) > ahora)
@@ -236,20 +247,26 @@ export class Servicio {
     return {
       especialidades: par(
         t(
-          "SELECT e.nombre AS k, e.codigo, c.valor AS oficial FROM especialidades e JOIN codigos c ON c.lista = 'especialidad' AND c.codigo = e.codigo",
+          `SELECT e.nombre AS k, e.codigo, c.valor AS oficial
+           FROM especialidades e
+           JOIN codigos c ON c.lista = 'especialidad' AND c.codigo = e.codigo`,
         ),
       ),
       consultas: par(t("SELECT codigo AS k, codigo, valor AS oficial FROM codigos WHERE lista = 'consulta'")),
       identificadores: par(
         t(
-          "SELECT codigo AS k, codigo, valor AS oficial FROM codigos WHERE lista = 'identificador' AND codigo IN (SELECT tipo_id FROM citas UNION SELECT tipo_id FROM espera)",
+          `SELECT codigo AS k, codigo, valor AS oficial
+           FROM codigos
+           WHERE lista = 'identificador' AND codigo IN (SELECT tipo_id FROM citas UNION SELECT tipo_id FROM espera)`,
         ),
       ),
       centros: Object.fromEntries(
-        t<{ centro: string }>(`SELECT e.*, r.valor AS nombreRegion, m.valor AS nombreComuna FROM establecimientos e
-        LEFT JOIN codigos r ON r.lista = 'region' AND r.codigo = e.region LEFT JOIN codigos m ON m.lista = 'comuna' AND m.codigo = e.comuna`).map(
-          ({ centro, ...x }) => [centro, x],
-        ),
+        t<{ centro: string }>(
+          `SELECT e.*, r.valor AS nombreRegion, m.valor AS nombreComuna
+           FROM establecimientos e
+           LEFT JOIN codigos r ON r.lista = 'region' AND r.codigo = e.region
+           LEFT JOIN codigos m ON m.lista = 'comuna' AND m.codigo = e.comuna`,
+        ).map(({ centro, ...x }) => [centro, x]),
       ),
     };
   }
@@ -380,10 +397,7 @@ export class Servicio {
       correcciones: this.correcciones(),
       avisos: this.avisos(),
       telefonos: Object.fromEntries(
-        (t("SELECT pac, fono FROM telefonos WHERE fono <> ''") as { pac: string; fono: string }[]).map(x => [
-          x.pac,
-          x.fono,
-        ]),
+        (t("SELECT pac, fono FROM telefonos WHERE fono <> ''") as Fono[]).map(x => [x.pac, x.fono]),
       ),
     };
   }
@@ -458,9 +472,7 @@ export class Servicio {
         if (boxOcupado({ ...k, id: -1 }, this.citas())) throw new ReglaRota('El box ya está ocupado a esa hora');
         cita = Number(
           this.db
-            .prepare(
-              "INSERT INTO citas (codigo, fecha, hora, inicio, dur, prof, esp, box, centro, pac, estado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'agendada')",
-            )
+            .prepare(Servicio.NUEVA_CITA)
             .run(`OFERTA-${oferta}`, k.fecha, k.hora, momento(k), k.dur, k.prof, k.esp, k.box, k.centro, pac)
             .lastInsertRowid,
         );
@@ -633,9 +645,7 @@ export class Servicio {
       const sig = (this.db.prepare('SELECT COALESCE(MAX(id), 0) + 1 AS n FROM citas').get() as { n: number }).n;
       const id = Number(
         this.db
-          .prepare(
-            "INSERT INTO citas (codigo, fecha, hora, inicio, dur, prof, esp, box, centro, pac, estado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'agendada')",
-          )
+          .prepare(Servicio.NUEVA_CITA)
           .run(`MANUAL-${sig}`, n.fecha, n.hora, momento(n), n.dur, n.prof, n.esp, n.box, n.centro, n.pac)
           .lastInsertRowid,
       );
@@ -704,9 +714,7 @@ export class Servicio {
         throw new ReglaRota(`${pac} tiene otra cita a esa hora`);
       this.db.prepare('UPDATE citas SET pac = ? WHERE id = ?').run(pac, id);
       // La cita era de otra persona: quien la tenía recupera su lugar en la lista, y quien la recibe ya tiene hora, así que deja de esperar.
-      for (const { id: fila } of this.db.prepare('SELECT id FROM espera WHERE salio_por = ?').all(id) as {
-        id: number;
-      }[])
+      for (const { id: fila } of this.db.prepare('SELECT id FROM espera WHERE salio_por = ?').all(id) as Id[])
         this.volverALista(fila);
       if (momento(c) >= this.ahora()) this.sacarDeEspera(id, { ...c, pac });
       this.corregir(
@@ -778,8 +786,7 @@ export class Servicio {
     });
   }
   private registrarAviso(c: Cita, quien: string) {
-    const centro = (this.db.prepare('SELECT nombre FROM centros WHERE id = ?').get(c.centro) as { nombre: string })
-      .nombre;
+    const centro = (this.db.prepare('SELECT nombre FROM centros WHERE id = ?').get(c.centro) as Nombre).nombre;
     this.db
       .prepare('INSERT INTO avisos (cita, inicio, pac, momento, texto) VALUES (?, ?, ?, ?, ?)')
       .run(c.id, momento(c), c.pac, this.ahora(), textoAviso(c, centro));

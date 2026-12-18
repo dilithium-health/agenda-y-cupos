@@ -60,18 +60,8 @@ const celda = x =>
 /** El registro completo, también lo anulado, con cuándo y quién. */
 const csvOfertas = () =>
   [
-    [
-      'cupo',
-      'fecha',
-      'paciente',
-      'respuesta',
-      'registrada el',
-      'hora',
-      'registro',
-      'anulada el',
-      'hora de anulación',
-      'anuló',
-    ],
+    // prettier-ignore
+    ['cupo', 'fecha', 'paciente', 'respuesta', 'registrada el', 'hora', 'registro', 'anulada el', 'hora de anulación', 'anuló'],
     ...E.ofertas.map(o => {
       const k = cupoId(o.cupo),
         x = o.anulada;
@@ -1386,9 +1376,10 @@ document.addEventListener('keydown', ev => {
   if (ev.key === '/' && !V.box && !V.nueva && !V.resumen) {
     ev.preventDefault();
     $('buscar').focus();
-  } else if (/^[a-z]$/i.test(ev.key))
+  } else if (/^[a-z]$/i.test(ev.key)) {
     // Con una hoja abierta, las teclas actúan solo en ella: nunca sobre lo que quedó detrás.
     (q('.hoja') || document).querySelector(`[data-tecla="${ev.key.toLowerCase()}"]`)?.click();
+  }
 });
 cargar()
   .then(() => {
