@@ -387,7 +387,9 @@ function pintar(foco) {
   if (V.vista === 'inicio') anillo(abiertos().length);
   if (V.vista === 'recordar') ponerBarra();
   if (V.vista === 'cupos') { const e = q('.fichas-k [aria-pressed=true]'); if (e) e.parentElement.scrollLeft = e.offsetLeft - (e.parentElement.clientWidth - e.offsetWidth) / 2; }
-  if (V.vista === 'panel') { if (MON.pestana === 'activas') $('alertas').scrollTop = MON.alto || 0; }
+  if (V.vista === 'panel') { if (MON.pestana === 'activas') $('alertas').scrollTop = MON.alto || 0; ayuda('hora'); }
+  if (V.vista === 'citas') ayuda('citas');
+  colocarGuia();
   if (foco) q(foco)?.focus({ preventScroll: true });
 }
 function avisar(t, oferta) { $('mensaje').innerHTML = `<span style="padding-right:${oferta ? 0 : 10}px">${esc(t)}</span>${oferta ?

@@ -6,7 +6,7 @@
   grid-area: 1 / 1;
   display: flex;
   gap: .44em;
-  font: 400 clamp(27px, 3.5vw, 52px)/1.15 "Italiana", var(--sans);
+  font: 400 clamp(30px, 4vw, 58px)/1.15 "Italiana", var(--sans);
   text-transform: uppercase;
   animation: avanza var(--vuelta) linear calc(var(--p) * var(--dura)) infinite backwards;
 }

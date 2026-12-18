@@ -1,0 +1,38 @@
+/* Ayudas de la primera vez: un marco fino en lo señalado y una nube de vidrio con el orbe. Sin velo: la pantalla sigue viva debajo. */
+#guia { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.guia-luz.sin { display: none; }
+.guia-luz { position: fixed; border-radius: 16px; box-shadow: 0 0 0 2px rgba(124, 92, 232, .55), 0 0 22px 2px rgba(124, 92, 232, .28);
+  transition: left .35s var(--suave), top .35s var(--suave), width .35s var(--suave), height .35s var(--suave); }
+.guia-nube { position: fixed; display: flex; gap: 14px; align-items: flex-start; width: min(340px, calc(100vw - 24px)); padding: 18px 20px 16px 16px;
+  border-radius: 20px; background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgba(103, 30, 117, .1); color: var(--tinta); box-shadow: 0 24px 60px -24px rgba(40, 14, 60, .4); pointer-events: auto;
+  animation: guia-entra .35s var(--suave); }
+/* El orbe del asistente, sin rostro: un núcleo de luz que gira despacio, con dos órbitas finas y una señal que late. */
+.guia-orbe { position: relative; width: 46px; height: 46px; margin: -4px -2px 0 -4px; flex: none; }
+.guia-orbe .nucleo { position: absolute; inset: 11px; border-radius: 50%;
+  background: conic-gradient(from 0deg, #5C96FA, #9B6BD6, #E28ADE, #A8D6FF, #7E5CE8, #5C96FA);
+  box-shadow: 0 0 16px rgba(124, 92, 232, .65), 0 0 0 1px rgba(255, 255, 255, .5) inset; animation: orbe-gira 7s linear infinite; }
+/* Brillo de vidrio, quieto sobre el núcleo. */
+.guia-orbe::before { content: ""; position: absolute; inset: 11px; z-index: 1; border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, rgba(255, 255, 255, .95) 0, rgba(255, 255, 255, .2) 36%, rgba(255, 255, 255, 0) 60%); }
+/* Señal: un anillo que se abre y se desvanece. */
+.guia-orbe::after { content: ""; position: absolute; inset: 11px; border-radius: 50%; border: 1px solid rgba(124, 92, 232, .55);
+  animation: orbe-senal 2.8s ease-out infinite; }
+.guia-orbe .orbita { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(124, 92, 232, .28); }
+.guia-orbe .orbita::after { content: ""; position: absolute; top: -2.5px; left: calc(50% - 2.5px); width: 5px; height: 5px; border-radius: 50%;
+  background: #7E5CE8; box-shadow: 0 0 6px 1px rgba(124, 92, 232, .8); }
+.guia-orbe .o1 { animation: orbe-o1 4.2s linear infinite; }
+.guia-orbe .o2 { border-color: rgba(92, 150, 250, .3); animation: orbe-o2 6.4s linear infinite reverse; }
+.guia-orbe .o2::after { background: #5C96FA; box-shadow: 0 0 6px 1px rgba(92, 150, 250, .8); }
+@keyframes orbe-gira { to { transform: rotate(360deg); } }
+@keyframes orbe-senal { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes orbe-o1 { from { transform: rotate(-28deg) scaleY(.36) rotate(0); } to { transform: rotate(-28deg) scaleY(.36) rotate(360deg); } }
+@keyframes orbe-o2 { from { transform: rotate(34deg) scaleY(.36) rotate(0); } to { transform: rotate(34deg) scaleY(.36) rotate(360deg); } }
+/* Sin animaciones, las órbitas quedan en su inclinación. */
+@media (prefers-reduced-motion: reduce) { .guia-orbe .o1 { transform: rotate(-28deg) scaleY(.36); } .guia-orbe .o2 { transform: rotate(34deg) scaleY(.36); } }
+.guia-txt { flex: 1; }
+.guia-txt b { display: block; font: 590 15px/1.35 var(--sans); letter-spacing: -.018em; }
+.guia-txt p { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--c-texto-medio); }
+.guia-sig { margin-top: 12px; color: var(--azul); font-size: 13px; font-weight: 460; }
+.guia-sig:hover { text-decoration: underline; text-underline-offset: 3px; }
+@keyframes guia-entra { from { opacity: 0; transform: translateY(6px); } }
