@@ -119,28 +119,19 @@ const ultimasOfertas = () => { const l = E.ofertas.filter(o => mio(cupoId(o.cupo
   'Aún no hay ofertas.', [1, 2, 3]).replace('</section>', l.length ?
   '<button class="lk" id="ver-ofertas" data-ir="ofertas">Ver historial completo</button></section>' : '</section>'); };
 const vJefa = conI(() => {
-  const r = res(), { total: a, previo: p, porCentro } = I(), hoy = E.citas.filter(c => mio(c) && c.fecha === HOY),
-    n = e => hoy.filter(c => c.estado === e).length, pend = hoy.filter(pendiente);
+  const r = res(), { total: a, previo: p } = I();
   return pagina(cifrasJ([
     { ir: 'jcupos', id: 'liberados', i: 'cupos', t: 'Cupos liberados', v: a.liberados, p: cambio(a.liberados, p.liberados, 0) },
     { ir: 'jcupos', i: 'vuelta', t: 'Cupos recuperados', v: a.recuperados, p: cambio(a.recuperados, p.recuperados, 1) },
     { ir: 'jhoras', i: 'reloj', mal: 1, t: 'Tiempo perdido', v: T(perdidoDe(a)), u: uT(), p: cambioT(perdidoDe, citasPerdidas, -1) },
     { ir: 'jasis', i: 'persona', mal: 1, t: 'No llegaron', v: a.faltaron, u: a.faltaron === 1 ? 'cita' : 'citas',
       p: cambio(a.faltaron, p.faltaron, -1) },
-  ]), (conPasado() ? evolucion('Tiempo perdido', `${unidadLarga()} de consulta`, s => T(perdidoDe(s))) : perdidoPorHora()) + motivos(a) + hacer(r) + ultimasOfertas() +
-      dona('Citas de hoy', 'En qué va cada una, sin las canceladas',
-        [{ t: 'Atendidas', n: n('atendida'), c: 'd1' }, { t: 'En sala', n: n('llego'), c: 'd2' },
-        { t: 'Por llegar', n: pend.filter(c => falta(c) > 0).length, c: 'd3' },
-        { t: 'Atrasadas', n: pend.filter(c => falta(c) <= 0).length, c: 'd5' }, { t: 'No llegaron', n: n('no_asistio'), c: 'd4' }], 'citas') +
-    ancho('todo', tablaJ('Cómo va cada centro', 'Las mismas cuatro cifras, lado a lado',
-      ['Centro', 'Cupos liberados', 'Cupos recuperados', `${unidadLarga()} de pérdida`, 'No llegaron'],
-      conPerdida(porCentro).map(x => [CENTROS[x.k] + (E.norma.centros[x.k] ? ` <small>DEIS ${E.norma.centros[x.k].deis}</small>` : ''), x.liberados, x.recuperados, x.perd, x.faltaron]))));
+  ]), (conPasado() ? evolucion('Tiempo perdido', `${unidadLarga()} de consulta`, s => T(perdidoDe(s))) : perdidoPorHora()) + motivos(a) + hacer(r) + ultimasOfertas());
 });
 const vHoras = conI(() => {
   const r = res(), { total: a, previo: p, porEsp } = I();
   return pagina(cifrasJ([
     { i: 'reloj', mal: 1, t: 'Perdido', v: T(perdidoDe(a)), u: uT(), p: cambioT(perdidoDe, citasPerdidas, -1) },
-      { i: 'cupos', t: 'Agendado', v: T(a.agendado), u: uT(), p: cambioT(x => x.agendado, x => x.llegaron + citasPerdidas(x), 0) },
     { i: 'vuelta', t: 'Recuperado', v: T(a.minRecuperado), u: uT(), p: cambioT(x => x.minRecuperado, x => x.recuperados, 1) },
       { i: 'persona', mal: 1, t: 'Citas perdidas', v: citasPerdidas(a), p: cambio(citasPerdidas(a), citasPerdidas(p), -1) },
   ]), (conPasado() ? evolucion('Tiempo perdido', `${unidadLarga()} de consulta`, s => T(perdidoDe(s))) : perdidoPorHora()) +
@@ -173,7 +164,6 @@ const vAsis = conI(() => {
   const r = res(), x = r.asistencia, { total: a, previo: p, porEsp } = I(), ries = new Set(x.riesgo),
     prox = E.citas.filter(c => mio(c) && pendiente(c) && falta(c) > 0);
   return pagina(cifrasJ([
-    { i: 'check', t: 'Llegaron', v: a.llegaron, p: cambio(a.llegaron, p.llegaron, 0) },
       { k: 'noAsistio', hay: esHoy() && x.faltaron, i: 'cruz', mal: 1, t: 'No llegaron', v: a.faltaron, p: cambio(a.faltaron, p.faltaron, -1) },
     { k: 'sinConfirmar', hay: x.sinConfirmar.length, i: 'mensaje', t: 'Sin confirmar', v: x.sinConfirmar.length, p: 'Citas próximas' },
       { k: 'riesgo', hay: x.riesgo.length, i: 'alerta', t: 'Podrían faltar', v: x.riesgo.length, p: 'Citas próximas' },
@@ -214,8 +204,8 @@ const vEspJ = conI(() => {
     `<button id="je-${i}" data-je="${e}" aria-pressed="${e === (x?.k || '')}">${e || 'Todas'}</button>`).join('')}</div>`);
   if (!x) return `<main class="pagina jefat">${cabecera()}${filtro}` +
     `${tablaJ('Comparación', 'Elige una especialidad arriba para ver más',
-    ['Especialidad', 'Código N°231', `${unidadLarga()} de agenda`, `${unidadLarga()} de pérdida`, 'Cupos liberados', 'Cupos recuperados', 'No llegaron', 'En espera', 'Días de espera'],
-    todas.map(e => [e.k, E.norma.especialidades[e.k] ? `<span title="${E.norma.especialidades[e.k].oficial}">${E.norma.especialidades[e.k].codigo}</span>` : '–', T(e.agendado), e.perd, e.liberados, e.recuperados, e.faltaron, e.personas, e.espera]))}</main>`;
+    ['Especialidad', 'Código N°231', `${unidadLarga()} de pérdida`, 'Cupos liberados', 'Cupos recuperados', 'No llegaron', 'En espera', 'Días de espera'],
+    todas.map(e => [e.k, E.norma.especialidades[e.k] ? `<span title="${E.norma.especialidades[e.k].oficial}">${E.norma.especialidades[e.k].codigo}</span>` : '–', e.perd, e.liberados, e.recuperados, e.faltaron, e.personas, e.espera]))}</main>`;
   const hoy = E.citas.filter(c => mio(c) && c.esp === x.k && c.fecha === HOY);
   return `<main class="pagina jefat">${cabecera()}${filtro}${cifrasJ([{ i: 'reloj', mal: 1, t: 'Tiempo perdido', v: x.perd, u: uT(),
     p: `De ${T(x.agendado)} ${uT()} en agenda` }, { i: 'cupos', t: 'Cupos recuperados', v: x.recuperados, p: `De ${x.liberados} liberados` },
