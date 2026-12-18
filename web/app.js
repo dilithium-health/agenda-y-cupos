@@ -314,7 +314,7 @@ const tabla = (l, curso = []) => l.length || curso.length ? `<div class="tabla">
   `<span>${o.resp}</span></td><td>${o.fue}</td><td>${esc(o.quien)}</td>` +
   `<td>${o.anulada ? `Anulada ${o.anulada.fue.replace('Hoy', 'hoy')}, ${esc(o.anulada.quien)}` : !esJefa(V.vista) && puedeAnular(o) ?
   `<button class="lk2" data-anular="${o.id}">Anular</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` :
-  '<p class="vacio" style="padding:10px 0">Aún no hay ofertas. Cada una quedará aquí y no se podrá borrar.</p>';
+  '<p class="vacio" style="padding:10px 0">Aún no hay ofertas. Aparecen al registrar una respuesta en Ofrecer, y no se pueden borrar.</p>';
 const desplegar = (id, t, h) => `<details id="de-${id}" ${V.abre[id] ? 'open' : ''}><summary>${t}</summary>${h}</details>`;
 function vCupos() {
   const l = E.cupos.filter(k => k.centro === V.centro && !k.tomado && !vencido(k)).sort((a, b) => momento(a) - momento(b)),

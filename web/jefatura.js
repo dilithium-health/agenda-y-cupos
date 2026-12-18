@@ -116,7 +116,7 @@ const conI = f => () => I() ? f() :
 const ultimasOfertas = () => { const l = E.ofertas.filter(o => mio(cupoId(o.cupo))).slice(-5).reverse();
   return tablaJ('Últimas ofertas', 'Registradas en el sistema', ['Persona', 'Cupo', 'Respuesta', 'Cuándo'], l.map(o => {
     const k = cupoId(o.cupo); return [o.pac, `${k.esp}, ${cuando(k)}`, o.anulada ? `${o.resp} (anulada)` : o.resp, o.fue]; }),
-  'Aún no hay ofertas.', [1, 2, 3]).replace('</section>', l.length ?
+  'Aún no hay respuestas. Aparecen al registrar una en Ofrecer; las que esperan respuesta están en el Historial.', [1, 2, 3]).replace('</section>', l.length ?
   '<button class="lk" id="ver-ofertas" data-ir="ofertas">Ver historial completo</button></section>' : '</section>'); };
 const vJefa = conI(() => {
   const r = res(), { total: a, previo: p } = I();
@@ -154,8 +154,8 @@ const vCuposJ = conI(() => {
     porEspecialidad('Cupos recuperados', 'De los liberados, por especialidad', x => x.recuperados, x => x.liberados)) +
     (hayRespuestas ? barrasJ('Qué responden al llamar', 'Llamadas registradas en el sistema',
       [{ t: 'Aceptó', n: q.acepto }, { t: 'Rechazó', n: q.rechazo }, { t: 'No contestó', n: q.noContesto }]) : '') + hacer(r) +
-    ancho('todo', tablaJ('Cupo por cupo', 'Los registrados en el sistema, del más reciente al más antiguo',
-      ['Cuándo', 'Especialidad', 'Centro', 'Resultado', 'Llamadas'],
+    ancho('todo', tablaJ('Cupo por cupo', 'Horas liberadas por cancelaciones, de la más lejana a la más próxima',
+      ['Hora del cupo', 'Especialidad', 'Centro', 'Resultado', 'Llamadas'],
       E.cupos.filter(mio).sort((a, b) => momento(b) - momento(a)).slice(0, 12).map(x =>
       [`${x.fecha === HOY ? 'Hoy' : diaDe(x.fecha).c} ${x.hora}`, x.esp, CENTROS[x.centro], queda(x),
       E.ofertas.filter(o => o.cupo === x.id && !o.anulada).length]), 'Aún no se ha liberado ningún cupo.', [1, 2, 3])), true);
