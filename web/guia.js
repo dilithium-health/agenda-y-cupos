@@ -68,7 +68,13 @@ function cerrarGuia() {
   clearTimeout(GUIA.reloj);
   GUIA.porSalir = null;
   GUIA.cual = null;
-  $('guia')?.remove();
+  // Se desvanece antes de irse; ya no recibe clics mientras tanto.
+  const g = $('guia');
+  if (!g) return;
+  g.id = '';
+  g.classList.add('sale');
+  g.querySelector('.guia-nube')?.style.setProperty('pointer-events', 'none');
+  setTimeout(() => g.remove(), 140);
 }
 /** Enmarca lo señalado y deja la nube debajo, encima o al lado, donde quepa. */
 function colocarGuia() {

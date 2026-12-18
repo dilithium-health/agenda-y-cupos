@@ -2,11 +2,12 @@
 #guia { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
 .guia-luz.sin { display: none; }
 .guia-luz { position: fixed; border-radius: 16px; box-shadow: 0 0 0 2px rgba(124, 92, 232, .55), 0 0 22px 2px rgba(124, 92, 232, .28);
-  transition: left .35s var(--suave), top .35s var(--suave), width .35s var(--suave), height .35s var(--suave); }
+  transition: left .35s var(--suave), top .35s var(--suave), width .35s var(--suave), height .35s var(--suave);
+  animation: guia-marco .38s ease-out both; }
 .guia-nube { position: fixed; display: flex; gap: 14px; align-items: flex-start; width: min(340px, calc(100vw - 24px)); padding: 18px 20px 16px 16px;
   border-radius: 20px; background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
   border: 1px solid rgba(103, 30, 117, .1); color: var(--tinta); box-shadow: 0 24px 60px -24px rgba(40, 14, 60, .4); pointer-events: auto;
-  animation: guia-entra .35s var(--suave); }
+  animation: guia-entra .38s cubic-bezier(.32, .72, 0, 1) both; }
 /* El orbe del asistente, sin rostro: un núcleo de luz que gira despacio, con dos órbitas finas y una señal que late. */
 .guia-orbe { position: relative; width: 46px; height: 46px; margin: -4px -2px 0 -4px; flex: none; }
 .guia-orbe .nucleo { position: absolute; inset: 11px; border-radius: 50%;
@@ -35,4 +36,30 @@
 .guia-txt p { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--c-texto-medio); }
 .guia-sig { margin-top: 12px; color: var(--azul); font-size: 13px; font-weight: 460; }
 .guia-sig:hover { text-decoration: underline; text-underline-offset: 3px; }
-@keyframes guia-entra { from { opacity: 0; transform: translateY(6px); } }
+/* Entrada en un solo movimiento: la nube aparece y su contenido se enfoca desde un difuminado.
+   El difuminado va en el contenido y no en la nube: la nube ya desenfoca lo de atrás, y dos desenfoques juntos se ven como dos capas. */
+@keyframes guia-entra {
+  from { opacity: 0; transform: translateY(4px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+.guia-nube > * { animation: guia-enfoca .38s cubic-bezier(.32, .72, 0, 1) both; }
+@keyframes guia-enfoca { from { filter: blur(8px); } }
+@keyframes guia-marco { from { opacity: 0; } }
+.guia-orbe .nucleo { animation: orbe-gira 7s linear infinite, orbe-luz 1.1s cubic-bezier(.32, .72, 0, 1) both; }
+@keyframes orbe-luz {
+  from { box-shadow: 0 0 2px rgba(124, 92, 232, 0), 0 0 0 1px rgba(255, 255, 255, .5) inset; }
+  45% { box-shadow: 0 0 26px rgba(124, 92, 232, .9), 0 0 0 1px rgba(255, 255, 255, .5) inset; }
+}
+/* Al cerrarse, una sola pieza. Safari dibuja el vidrio (backdrop-filter) en una capa aparte que no se desvanece con la nube:
+   por eso el vidrio se apaga al instante, la nube queda blanca y opaca, y es eso lo que se desvanece, junto con el marco. */
+#guia.sale .guia-nube {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #FFFFFF;
+  animation: guia-sale .12s ease-out both;
+}
+#guia.sale .guia-luz { animation: guia-sale .12s ease-out both; }
+@keyframes guia-sale { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .guia-nube, .guia-nube > *, .guia-luz, #guia.sale .guia-nube, #guia.sale .guia-luz { animation: none; }
+}
