@@ -3,7 +3,9 @@ import { CAMBIOS } from './reglas';
 
 export type DB = Database.Database;
 
-const PASOS = Object.entries(CAMBIOS).flatMap(([de, l]) => l.map(a => `'${de}>${a}'`)).join(',');
+const PASOS = Object.entries(CAMBIOS)
+  .flatMap(([de, l]) => l.map(a => `'${de}>${a}'`))
+  .join(',');
 const FIJAS = ['ofertas', 'anulaciones', 'eventos', 'correcciones'];
 
 // Las reglas que no se pueden romper ni por error también viven en la base de datos.
@@ -58,8 +60,10 @@ CREATE TRIGGER IF NOT EXISTS correcciones_fijas_u BEFORE UPDATE ON correcciones 
 CREATE TRIGGER IF NOT EXISTS correcciones_fijas_d BEFORE DELETE ON correcciones BEGIN SELECT RAISE(ABORT, 'Las correcciones no se borran'); END;
 
 -- INSERT OR REPLACE borra la fila anterior sin avisar a los disparadores de borrado: también se impide.
-${FIJAS.map(t => `CREATE TRIGGER IF NOT EXISTS ${t}_fijas_r BEFORE INSERT ON ${t} WHEN EXISTS (SELECT 1 FROM ${t} WHERE rowid = NEW.rowid)
-BEGIN SELECT RAISE(ABORT, '${t}: no se borran ni se reemplazan'); END;`).join('\n')}
+${FIJAS.map(
+  t => `CREATE TRIGGER IF NOT EXISTS ${t}_fijas_r BEFORE INSERT ON ${t} WHEN EXISTS (SELECT 1 FROM ${t} WHERE rowid = NEW.rowid)
+BEGIN SELECT RAISE(ABORT, '${t}: no se borran ni se reemplazan'); END;`,
+).join('\n')}
 
 -- R1: la lista de cambios permitidos sale de reglas.ts, para que no haya dos versiones.
 CREATE TRIGGER IF NOT EXISTS estado_valido BEFORE UPDATE OF estado ON citas WHEN OLD.estado <> NEW.estado AND OLD.estado || '>' || NEW.estado NOT IN (${PASOS})
@@ -80,23 +84,34 @@ BEGIN SELECT RAISE(ABORT, 'El box ya está ocupado a esa hora'); END;
 
 export function abrir(ruta: string): DB {
   const db = new Database(ruta);
-  db.pragma('journal_mode = WAL'); db.pragma('foreign_keys = ON');
+  db.pragma('journal_mode = WAL');
+  db.pragma('foreign_keys = ON');
   crearTablas(db);
   return db;
 }
 function crearTablas(db: DB) {
   db.exec(ESQUEMA);
   // Una persona está una sola vez en cada lista de espera. Una base anterior que no lo cumpla no se abre, y se dice cómo seguir.
-  try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS espera_una_vez ON espera (pac, esp, centro) WHERE activa = 1'); }
-  catch (e) { if ((e as { code?: string }).code !== 'SQLITE_CONSTRAINT_UNIQUE') throw e; throw new Error('Esta base tiene a una persona dos veces en una misma lista de espera, algo que esta versión no permite. ' +
-    'Bórrala con npm run reiniciar: al iniciar se cargan de nuevo los datos del paquete.'); }
+  try {
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS espera_una_vez ON espera (pac, esp, centro) WHERE activa = 1');
+  } catch (e) {
+    if ((e as { code?: string }).code !== 'SQLITE_CONSTRAINT_UNIQUE') throw e;
+    throw new Error(
+      'Esta base tiene a una persona dos veces en una misma lista de espera, algo que esta versión no permite. ' +
+        'Bórrala con npm run reiniciar: al iniciar se cargan de nuevo los datos del paquete.',
+    );
+  }
   // Columnas que se agregaron después: el tipo de consulta y de identificador son códigos de la Norma N°231.
-  for (const [tabla, columna] of [['citas', 'tipo_consulta'], ['citas', 'tipo_id'], ['espera', 'tipo_id']] as const)
+  for (const [tabla, columna] of [
+    ['citas', 'tipo_consulta'],
+    ['citas', 'tipo_id'],
+    ['espera', 'tipo_id'],
+  ] as const)
     if (!(db.pragma(`table_info(${tabla})`) as { name: string }[]).some(c => c.name === columna))
       db.exec(`ALTER TABLE ${tabla} ADD COLUMN ${columna} TEXT NOT NULL DEFAULT ''`);
   // Bases creadas antes de guardar el texto de cada recordatorio.
-  if (!(db.pragma('table_info(avisos)') as { name: string }[]).some(c =>
-    c.name === 'texto')) db.exec("ALTER TABLE avisos ADD COLUMN texto TEXT NOT NULL DEFAULT ''");
+  if (!(db.pragma('table_info(avisos)') as { name: string }[]).some(c => c.name === 'texto'))
+    db.exec("ALTER TABLE avisos ADD COLUMN texto TEXT NOT NULL DEFAULT ''");
   // Bases creadas antes de anotar qué cita a mano sacó a la persona de la lista.
   if (!(db.pragma('table_info(espera)') as { name: string }[]).some(c => c.name === 'salio_por'))
     db.exec('ALTER TABLE espera ADD COLUMN salio_por INTEGER REFERENCES citas');
@@ -109,9 +124,14 @@ export function rehacer(db: DB, llenar: () => void) {
   db.pragma('foreign_keys = OFF');
   try {
     db.transaction(() => {
-      for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[])
+      for (const { name } of db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+        .all() as { name: string }[])
         db.exec(`DROP TABLE "${name.replaceAll('"', '""')}"`);
-      crearTablas(db); llenar();
+      crearTablas(db);
+      llenar();
     })();
-  } finally { db.pragma('foreign_keys = ON'); }
+  } finally {
+    db.pragma('foreign_keys = ON');
+  }
 }

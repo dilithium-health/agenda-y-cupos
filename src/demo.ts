@@ -6,9 +6,12 @@ import type { MiddlewareHandler } from 'hono';
  * porque queda abierto en una pestaña olvidada.
  * Como tope, también vuelve a las 6 horas del primer cambio o a los 3.000 cambios: nadie puede dejarla alterada para siempre.
  */
-const TOPE_MS = 6 * 3_600_000, TOPE_CAMBIOS = 3000;
+const TOPE_MS = 6 * 3_600_000,
+  TOPE_CAMBIOS = 3000;
 export function vueltaAlInicio(minutos: number, restaurar: () => void, reloj: () => number = Date.now) {
-  let ultimoUso = reloj(), primero = 0, cambios = 0;
+  let ultimoUso = reloj(),
+    primero = 0,
+    cambios = 0;
   const anotar: MiddlewareHandler = async (c, sigue) => {
     // La consulta automática de una pantalla sin canal en vivo tampoco es uso: puede ser una pestaña olvidada.
     if (c.req.path !== '/api/cambios' && !(c.req.method === 'GET' && c.req.query('sondeo'))) ultimoUso = reloj();
@@ -18,8 +21,10 @@ export function vueltaAlInicio(minutos: number, restaurar: () => void, reloj: ()
   };
   const revisar = () => {
     const t = reloj();
-    if (!cambios || t - ultimoUso < minutos * 60_000 && t - primero < TOPE_MS && cambios < TOPE_CAMBIOS) return false;
-    restaurar(); cambios = 0; return true;
+    if (!cambios || (t - ultimoUso < minutos * 60_000 && t - primero < TOPE_MS && cambios < TOPE_CAMBIOS)) return false;
+    restaurar();
+    cambios = 0;
+    return true;
   };
   return { anotar, revisar };
 }

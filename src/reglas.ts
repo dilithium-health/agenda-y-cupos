@@ -5,26 +5,63 @@ export type Estado = 'agendada' | 'confirmada' | 'llego' | 'atendida' | 'cancela
 export type Prioridad = 'Alta' | 'Media' | 'Baja';
 export type Respuesta = 'Aceptó' | 'Rechazó' | 'No contestó';
 /** Bloque de tiempo de un box. */
-export interface Bloque { id: number; fecha: string; hora: string; dur: number; centro: string; box: number; esp: string }
-export interface Cita extends Bloque { prof: string; pac: string; estado: Estado; tipoConsulta?: string; tipoId?: string }
-export interface Persona { pac: string; esp: string; prio: Prioridad; desde: string; centro: string }
-export interface OfertaHecha { cupo: number; pac: string; anulada: unknown }
+export interface Bloque {
+  id: number;
+  fecha: string;
+  hora: string;
+  dur: number;
+  centro: string;
+  box: number;
+  esp: string;
+}
+export interface Cita extends Bloque {
+  prof: string;
+  pac: string;
+  estado: Estado;
+  tipoConsulta?: string;
+  tipoId?: string;
+}
+export interface Persona {
+  pac: string;
+  esp: string;
+  prio: Prioridad;
+  desde: string;
+  centro: string;
+}
+export interface OfertaHecha {
+  cupo: number;
+  pac: string;
+  anulada: unknown;
+}
 
-export const ESTADOS: Record<Estado,
-  string> = { agendada: 'Agendada', confirmada: 'Confirmada', llego: 'Llegó', atendida: 'Atendida', cancelada: 'Cancelada',
-  no_asistio: 'No asistió' };
+export const ESTADOS: Record<Estado, string> = {
+  agendada: 'Agendada',
+  confirmada: 'Confirmada',
+  llego: 'Llegó',
+  atendida: 'Atendida',
+  cancelada: 'Cancelada',
+  no_asistio: 'No asistió',
+};
 /** R1: únicos cambios de estado permitidos. */
 export const CAMBIOS: Record<Estado, Estado[]> = {
-  agendada: ['confirmada', 'cancelada', 'no_asistio'], confirmada: ['llego', 'cancelada', 'no_asistio'],
-  llego: ['atendida'], atendida: [], cancelada: [], no_asistio: [],
+  agendada: ['confirmada', 'cancelada', 'no_asistio'],
+  confirmada: ['llego', 'cancelada', 'no_asistio'],
+  llego: ['atendida'],
+  atendida: [],
+  cancelada: [],
+  no_asistio: [],
 };
 const AVANCE: Estado[] = ['agendada', 'confirmada', 'llego', 'atendida'];
 /** Pasos para ir de un estado a otro sin saltarse ninguno de R1. Vacío si no se puede: nunca se retrocede. */
 export function camino(de: Estado, a: Estado): Estado[] {
   if (CAMBIOS[de].includes(a)) return [a];
-  const i = AVANCE.indexOf(de), j = AVANCE.indexOf(a); return i >= 0 && j > i ? AVANCE.slice(i + 1, j + 1) : [];
+  const i = AVANCE.indexOf(de),
+    j = AVANCE.indexOf(a);
+  return i >= 0 && j > i ? AVANCE.slice(i + 1, j + 1) : [];
 }
-export const ANTICIPACION = 60, VENTANA_RIESGO = 90, FALTAS_RIESGO = 2;
+export const ANTICIPACION = 60,
+  VENTANA_RIESGO = 90,
+  FALTAS_RIESGO = 2;
 const PRIORIDAD: Record<Prioridad, number> = { Alta: 0, Media: 1, Baja: 2 };
 
 /** Minutos desde medianoche de "HH:MM". */
@@ -39,13 +76,14 @@ export const seCruzan = (a: Tramo, b: Tramo) => momento(a) < momento(b) + b.dur 
 
 export const puedeCambiar = (c: { estado: Estado }, nuevo: Estado) => CAMBIOS[c.estado].includes(nuevo);
 /** R2: solo una cancelación con 60 minutos o más libera el cupo. */
-export const liberaCupo = (c: { fecha: string; hora: string }, nuevo: Estado, ahora: number) => nuevo === 'cancelada' &&
-  momento(c) - ahora >= ANTICIPACION;
+export const liberaCupo = (c: { fecha: string; hora: string }, nuevo: Estado, ahora: number) =>
+  nuevo === 'cancelada' && momento(c) - ahora >= ANTICIPACION;
 /** Llegó y atendida se registran el día de la cita. Antes la cerrarían para siempre (R1) y su hora ya no se recuperaría (R2). */
 export const antesDeSuDia = (c: { fecha: string }, nuevo: Estado, ahora: number) =>
   (nuevo === 'llego' || nuevo === 'atendida') && dia(c.fecha) > Math.floor(ahora / 1440);
 /** "No asistió" vale desde la hora de la cita, ese minuto incluido. */
-export const antesDeSuHora = (c: { fecha: string; hora: string }, nuevo: Estado, ahora: number) => nuevo === 'no_asistio' && momento(c) > ahora;
+export const antesDeSuHora = (c: { fecha: string; hora: string }, nuevo: Estado, ahora: number) =>
+  nuevo === 'no_asistio' && momento(c) > ahora;
 /** R6: dos citas no comparten box al mismo tiempo, contando toda su duración. */
 export const boxOcupado = (b: Bloque, citas: Cita[]) =>
   citas.some(c => c.id !== b.id && c.centro === b.centro && c.box === b.box && ocupa(c) && seCruzan(c, b));
@@ -58,13 +96,14 @@ export const faltasRecientes = (fechas: string[], ref: string) =>
 export const esRiesgo = (fechas: string[], ref: string) => faltasRecientes(fechas, ref) >= FALTAS_RIESGO;
 
 /** R3: prioridad clínica y, si es igual, quien ingresó antes. El código desempata para que el orden sea siempre el mismo. */
-export const ordenEspera = (a: Persona, b: Persona) => PRIORIDAD[a.prio] - PRIORIDAD[b.prio] || a.desde.localeCompare(b.desde) ||
-  a.pac.localeCompare(b.pac);
+export const ordenEspera = (a: Persona, b: Persona) =>
+  PRIORIDAD[a.prio] - PRIORIDAD[b.prio] || a.desde.localeCompare(b.desde) || a.pac.localeCompare(b.pac);
 
 /** R4 y R5: quién puede tomar el cupo, en orden, y quién queda fuera con su motivo. */
 export function filaPara(cupo: Bloque, espera: Persona[], citas: Cita[], ofertas: OfertaHecha[]) {
   const ya = new Set(ofertas.filter(o => o.cupo === cupo.id && !o.anulada).map(o => o.pac));
-  const aptos: Persona[] = [], fuera: (Persona & { motivo: string })[] = [];
+  const aptos: Persona[] = [],
+    fuera: (Persona & { motivo: string })[] = [];
   for (const p of espera) {
     if (p.esp !== cupo.esp || ya.has(p.pac)) continue;
     const otra = citas.find(c => c.pac === p.pac && ocupa(c) && seCruzan(c, cupo));
@@ -78,7 +117,8 @@ export function filaPara(cupo: Bloque, espera: Persona[], citas: Cita[], ofertas
 /** Horario de atención supuesto: el enunciado no lo indica. El servidor lo exige al agendar y mover a mano; la pantalla solo propone esas horas. */
 export const JORNADA = { desde: 510, hasta: 1020, pausa: [780, 840] as const, paso: 30 };
 /** Días sin atención supuestos: fines de semana y feriados de fecha fija. Los feriados que cambian cada año no están. */
-export const cerrado = (f: string) => [0, 6].includes(new Date(dia(f) * 864e5).getUTCDay()) ||
+export const cerrado = (f: string) =>
+  [0, 6].includes(new Date(dia(f) * 864e5).getUTCDay()) ||
   ['01-01', '05-01', '05-21', '07-16', '08-15', '09-18', '09-19', '11-01', '12-08', '12-25'].includes(f.slice(5));
 /** Se agenda y se mueve a mano hasta un año adelante. */
 export const muyLejos = (f: string, ahora: number) => dia(f) > Math.floor(ahora / 1440) + 366;
@@ -91,53 +131,88 @@ export function fueraDeHorario(c: Tramo) {
   return '';
 }
 /** Un cupo liberado que sigue vigente pertenece a la lista de espera: nadie ocupa a mano ese box ni la hora de ese profesional. */
-export const cupoEnOferta = (b: Tramo & { centro: string; box: number; prof: string },
+export const cupoEnOferta = (
+  b: Tramo & { centro: string; box: number; prof: string },
   cupos: (Tramo & { centro: string; box: number; prof: string; tomado: string | null })[],
-  ahora: number) =>
-  cupos.some(k => !k.tomado && momento(k) > ahora && (k.prof === b.prof || k.centro === b.centro && k.box === b.box) && seCruzan(k, b));
+  ahora: number,
+) =>
+  cupos.some(
+    k =>
+      !k.tomado &&
+      momento(k) > ahora &&
+      (k.prof === b.prof || (k.centro === b.centro && k.box === b.box)) &&
+      seCruzan(k, b),
+  );
 /** Los cupos que todavía tienen a quién ofrecerse. Solo cuando la lista se agotó, la hora queda para agendar a mano. */
-export const cuposConLista = <K extends Bloque & { tomado: string | null }>(cupos: K[], espera: Persona[], citas: Cita[], ofertas: OfertaHecha[]) =>
-  cupos.filter(k => !k.tomado && filaPara(k, espera, citas, ofertas).aptos.length > 0);
+export const cuposConLista = <K extends Bloque & { tomado: string | null }>(
+  cupos: K[],
+  espera: Persona[],
+  citas: Cita[],
+  ofertas: OfertaHecha[],
+) => cupos.filter(k => !k.tomado && filaPara(k, espera, citas, ofertas).aptos.length > 0);
 /** Horarios de un día donde cabe la cita: box libre, sin cupos por ofrecer y sin cruces para la persona. */
-export function horariosLibres(c: { id: number; pac: string; fecha: string; dur: number; esp: string; centro: string },
-  profesionales: { id: string; esp: string; box: number; centro: string }[], citas: Cita[], cupos: Parameters<typeof cupoEnOferta>[1],
-  ahora: number) {
-  const boxes = profesionales.filter(p => p.esp === c.esp && p.centro === c.centro), delDia = citas.filter(o => o.fecha === c.fecha),
+export function horariosLibres(
+  c: { id: number; pac: string; fecha: string; dur: number; esp: string; centro: string },
+  profesionales: { id: string; esp: string; box: number; centro: string }[],
+  citas: Cita[],
+  cupos: Parameters<typeof cupoEnOferta>[1],
+  ahora: number,
+) {
+  const boxes = profesionales.filter(p => p.esp === c.esp && p.centro === c.centro),
+    delDia = citas.filter(o => o.fecha === c.fecha),
     r: { hora: string; prof: string; box: number }[] = [];
   if (cerrado(c.fecha) || muyLejos(c.fecha, ahora)) return r;
   for (let m = JORNADA.desde; m + c.dur <= JORNADA.hasta; m += JORNADA.paso) {
-    if (dia(c.fecha) * 1440 + m <= ahora || m < JORNADA.pausa[1] && m + c.dur > JORNADA.pausa[0]) continue;
+    if (dia(c.fecha) * 1440 + m <= ahora || (m < JORNADA.pausa[1] && m + c.dur > JORNADA.pausa[0])) continue;
     const hora = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     if (delDia.some(o => o.id !== c.id && o.pac === c.pac && ocupa(o) && seCruzan(o, { ...c, hora }))) continue;
     const libres: typeof r = [];
-    for (const p of boxes) { const b = { ...c, hora, box: p.box, prof: p.id };
-      if (!boxOcupado(b, delDia) && !profOcupado(b, delDia) && !cupoEnOferta(b, cupos, ahora)) libres.push({ hora, prof: p.id, box: p.box }); }
+    for (const p of boxes) {
+      const b = { ...c, hora, box: p.box, prof: p.id };
+      if (!boxOcupado(b, delDia) && !profOcupado(b, delDia) && !cupoEnOferta(b, cupos, ahora))
+        libres.push({ hora, prof: p.id, box: p.box });
+    }
     // Un box compartido es un solo horario: queda a nombre de quien suele atender ahí más cerca de esa hora.
-    const lejos = (h: { prof: string; box: number }) => Math.min(...citas.filter(o => o.prof === h.prof && o.box === h.box &&
-      o.centro === c.centro).map(o => Math.abs(enMin(o.hora) - m)));
-    for (const box of new Set(libres.map(h => h.box))) r.push(libres.filter(h => h.box === box).reduce((a, b) => lejos(b) < lejos(a) ? b : a));
+    const lejos = (h: { prof: string; box: number }) =>
+      Math.min(
+        ...citas
+          .filter(o => o.prof === h.prof && o.box === h.box && o.centro === c.centro)
+          .map(o => Math.abs(enMin(o.hora) - m)),
+      );
+    for (const box of new Set(libres.map(h => h.box)))
+      r.push(libres.filter(h => h.box === box).reduce((a, b) => (lejos(b) < lejos(a) ? b : a)));
   }
   return r;
 }
 
 /** Deja un celular chileno como +569XXXXXXXX. Vacío significa sin teléfono; null, que no es válido. */
 export function celular(t: string) {
-  const n = t.replace(/[\s().-]/g, ''); if (!n) return '';
-  const m = /^(?:\+?56)?(9\d{8})$/.exec(n); return m ? '+56' + m[1] : null;
+  const n = t.replace(/[\s().-]/g, '');
+  if (!n) return '';
+  const m = /^(?:\+?56)?(9\d{8})$/.exec(n);
+  return m ? '+56' + m[1] : null;
 }
 export const HORAS_AVISO = [2, 4, 24] as const;
 /** Antes de las 6:30 no se escribe a nadie. */
 export const PRIMER_AVISO = 6 * 60 + 30;
 /** Cada recordatorio sale a su propia hora: la de la cita menos lo elegido. Si cayera de madrugada, sale el día anterior a la misma hora de la cita. */
 export function cuandoAvisar(c: { fecha: string; hora: string }, horas: number) {
-  const m = momento(c) - horas * 60; return ((m % 1440) + 1440) % 1440 < PRIMER_AVISO ? momento(c) - 1440 : m;
+  const m = momento(c) - horas * 60;
+  return ((m % 1440) + 1440) % 1440 < PRIMER_AVISO ? momento(c) - 1440 : m;
 }
 /** Con menos de 60 minutos ya no sirve: por R2, si cancela, el cupo no se recupera. */
 export const tocaAvisar = (c: { estado: Estado; fecha: string; hora: string }, horas: number, ahora: number) =>
-  (c.estado === 'agendada' || c.estado === 'confirmada') && ahora >= cuandoAvisar(c, horas) && momento(c) - ahora >= ANTICIPACION;
+  (c.estado === 'agendada' || c.estado === 'confirmada') &&
+  ahora >= cuandoAvisar(c, horas) &&
+  momento(c) - ahora >= ANTICIPACION;
 
 /** El mensaje que recibe cada persona, con los datos de su cita. No nombra la especialidad: revelaría un dato de salud a quien mire el teléfono. */
 export const textoAviso = (c: { fecha: string; hora: string; box: number }, centro: string) =>
-  `Hola. Te recordamos tu cita del ${new Intl.DateTimeFormat('es-CL',
-  { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(c.fecha + 'T00:00:00Z')).replace(',',
-  '')} a las ${c.hora} en ${centro}, box ${c.box}. Responde 1 para confirmar o 2 para cancelar.`;
+  `Hola. Te recordamos tu cita del ${new Intl.DateTimeFormat('es-CL', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+    .format(new Date(c.fecha + 'T00:00:00Z'))
+    .replace(',', '')} a las ${c.hora} en ${centro}, box ${c.box}. Responde 1 para confirmar o 2 para cancelar.`;
