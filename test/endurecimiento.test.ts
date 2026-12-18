@@ -206,6 +206,11 @@ describe('Una persona, una sola vez en cada lista', () => {
   });
 });
 
+const escenarioCon = (hora: string) => {
+  const e = escenario('10:15');
+  e.cita('PAC-001', hora, 'llego');
+  return e;
+};
 describe('Ofertas: la misma hora no se ofrece dos veces, y cada oferta queda escrita', () => {
   it('R5: si quien aceptó cancela, la hora vuelve a ofrecerse, pero no a quienes ya respondieron por ella', async () => {
     const e = escenario();
@@ -336,6 +341,25 @@ describe('Ofertas: la misma hora no se ofrece dos veces, y cada oferta queda esc
   });
 });
 describe('Estados, horas y fechas', () => {
+  it('«atendida» se registra desde 30 minutos antes de la hora de la cita, no antes', async () => {
+    for (const [hora, puede] of [
+      ['10:46', false], // faltan 31 minutos
+      ['10:45', true], // faltan 30: ya vale
+      ['10:15', true],
+      ['09:00', true],
+    ] as const) {
+      const e = escenario('10:15');
+      const id = e.cita('PAC-001', hora, 'llego');
+      const r = await e.pedir('POST', `/citas/${id}/estado`, { estado: 'atendida', quien: 'S1' });
+      expect(r.status, hora).toBe(puede ? 200 : 409);
+      if (!puede) expect(r.json.error).toBe('Atendida se registra desde 30 minutos antes de la hora de la cita');
+      expect(e.servicio.cita(id).estado).toBe(puede ? 'atendida' : 'llego');
+      // La pantalla ofrece lo mismo que acepta el servidor.
+      const p = await abrirPantalla(escenarioCon(hora), 'citas');
+      expect(p.evaluar('acciones(E.citas[0])')).toEqual(puede ? ['atendida'] : []);
+      if (!puede) expect(p.evaluar("impide(E.citas[0], 'atendida')")).toBe('Desde las 10:16');
+    }
+  });
   it('llegó y atendida se registran el día de la cita, aunque se llegue antes de la hora', () => {
     const e = escenario();
     const manana = e.cita('PAC-001', '12:00', 'agendada', { fecha: '2026-12-17' });

@@ -21,6 +21,7 @@ import {
   fueraDeHorario,
   JORNADA,
   liberaCupo,
+  MARGEN_ATENDIDA,
   mismaHora,
   YA_SE_OFRECIO,
   momento,
@@ -477,7 +478,12 @@ export class Servicio {
         throw new ReglaRota(
           `No se puede pasar de ${ESTADOS[c.estado].toLowerCase()} a ${ESTADOS[nuevo].toLowerCase()}`,
         );
-      if (antesDeSuHora(c, nuevo, ahora)) throw new ReglaRota('Aún no es la hora de la cita');
+      if (antesDeSuHora(c, nuevo, ahora))
+        throw new ReglaRota(
+          nuevo === 'atendida'
+            ? `Atendida se registra desde ${MARGEN_ATENDIDA} minutos antes de la hora de la cita`
+            : 'Aún no es la hora de la cita',
+        );
       if (antesDeSuDia(c, nuevo, ahora)) throw new ReglaRota(`${ESTADOS[nuevo]} se registra el día de la cita`);
       const libera = liberaCupo(c, nuevo, ahora);
       this.db.prepare('UPDATE citas SET estado = ? WHERE id = ?').run(nuevo, id);

@@ -13,6 +13,7 @@ const {
   camino,
   antesDeSuDia,
   antesDeSuHora,
+  desdeCuando,
   muyLejos,
   JORNADA,
   liberaCupo,

@@ -99,6 +99,7 @@ function jornada(semilla: number) {
         expect(ok).toBe(
           R1.has(`${c.estado} ${nuevo}`) &&
             !(nuevo === 'no_asistio' && c.inicio > ahora) &&
+            !(nuevo === 'atendida' && c.inicio - 30 > ahora) &&
             !((nuevo === 'llego' || nuevo === 'atendida') && Math.floor(c.inicio / 1440) > Math.floor(ahora / 1440)),
         ); // R1, y llegó el día de la cita
         if (ok) expect(cupo !== null).toBe(nuevo === 'cancelada' && c.inicio - ahora >= 60); // R2

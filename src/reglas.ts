@@ -81,9 +81,14 @@ export const liberaCupo = (c: { fecha: string; hora: string }, nuevo: Estado, ah
 /** Llegó y atendida se registran el día de la cita. Antes la cerrarían para siempre (R1) y su hora ya no se recuperaría (R2). */
 export const antesDeSuDia = (c: { fecha: string }, nuevo: Estado, ahora: number) =>
   (nuevo === 'llego' || nuevo === 'atendida') && dia(c.fecha) > Math.floor(ahora / 1440);
-/** "No asistió" vale desde la hora de la cita, ese minuto incluido. */
+/** Minutos antes de su hora desde los que una cita se puede marcar atendida: quien llega temprano puede pasar antes. */
+export const MARGEN_ATENDIDA = 30;
+/** Desde qué minuto se puede registrar el estado: "no asistió", desde la hora de la cita; "atendida", desde media hora antes. */
+export const desdeCuando = (c: { fecha: string; hora: string }, nuevo: Estado) =>
+  nuevo === 'no_asistio' ? momento(c) : nuevo === 'atendida' ? momento(c) - MARGEN_ATENDIDA : -Infinity;
+/** ¿Todavía es muy pronto para registrar ese estado? El minuto exacto ya vale. */
 export const antesDeSuHora = (c: { fecha: string; hora: string }, nuevo: Estado, ahora: number) =>
-  nuevo === 'no_asistio' && momento(c) > ahora;
+  desdeCuando(c, nuevo) > ahora;
 /** R6: dos citas no comparten box al mismo tiempo, contando toda su duración. */
 export const boxOcupado = (b: Bloque, citas: Cita[]) =>
   citas.some(c => c.id !== b.id && c.centro === b.centro && c.box === b.box && ocupa(c) && seCruzan(c, b));

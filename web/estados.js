@@ -9,13 +9,13 @@ const VERBO = {
   no_asistio: 'No asistió',
   cancelada: 'Canceló',
 };
+const horaDe = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 /** Por qué no se puede elegir un estado. Vacío si se puede. */
 function impide(c, e) {
   if (!camino(c.estado, e).length) return ['no_asistio', 'cancelada'].includes(e) ? 'Ya llegó' : 'Ya pasó';
   if (antesDeSuDia(c, e, AHORA) || (e === 'no_asistio' && c.fecha > HOY)) return `Desde el ${diaDe(c.fecha).c}`;
-  return antesDeSuHora(c, e, AHORA) || (e === 'atendida' && c.estado !== 'llego' && falta(c) > 0)
-    ? `Desde las ${c.hora}`
-    : '';
+  // "No asistió" desde la hora de la cita; "atendida", desde media hora antes.
+  return antesDeSuHora(c, e, AHORA) ? `Desde las ${horaDe(desdeCuando(c, e) % 1440)}` : '';
 }
 /** La etiqueta, solo para leer. */
 const pill = c =>
